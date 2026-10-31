@@ -162,7 +162,7 @@ Hiện có trong `references/`:
 3. **Không cài app lên điện thoại** (`installDebug`, `adb install`) khi Thắng chưa xác nhận ngay lượt trước. Việc chạy app do Thắng bấm Run trong Android Studio.
 4. **Không chạy Gradle khi Android Studio đang mở và đang build/sync**, để tránh hai tiến trình cùng ghi cache. Hỏi Thắng đã đóng Android Studio chưa trước khi chạy `gradlew`.
 5. **Không đổi phiên bản** AGP, Kotlin, Compose BOM, thư viện, Gradle wrapper, compileSdk/targetSdk mà không báo nguyên nhân và chờ Thắng đồng ý.
-6. Git: chưa có repo thì không tự `git init`. Khi đã có thì không commit, merge hay push nếu Thắng chưa nói rõ. Chỉ merge vào main khi Thắng nói "merge".
+6. Repo git cục bộ đã có (nhánh main, chưa có remote). Không commit/merge/push khi Thắng chưa nói rõ. Trước mỗi lần làm việc chạy `git status`; thấy CLAUDE.md đổi mà không ai sửa thì báo Thắng.
 7. Không đổi định dạng gói tin ở mục 4 mà không tăng `version` và báo Thắng, vì phía Jetson (ĐAKS) dùng chung.
 8. Mỗi lần làm xong phải báo cáo: đã chạy lệnh gì, kết quả, file nào đổi, việc gì còn dở. Thắng gửi báo cáo này cho Claude app review.
 
