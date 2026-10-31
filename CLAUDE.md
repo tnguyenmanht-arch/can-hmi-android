@@ -1,0 +1,182 @@
+# CLAUDE.md — can-hmi-android (ĐACN)
+
+File này cho Claude Code biết bối cảnh toàn dự án. Đọc hết trước khi làm bất cứ việc gì trong repo.
+
+## 1. Dự án là gì
+
+- **Đồ án chuyên ngành (ĐACN)** của Thắng, sinh viên ngành Kỹ thuật số ô tô (Automotive Digital Engineering), HUST.
+- **Đề tài:** Thiết kế ứng dụng HMI màn hình trung tâm trên nền Android cho mạng ECU ô tô
+  (*Design of an Android-based Center Display HMI for an Automotive ECU Network*).
+- Thầy đã duyệt bản đề xuất (cập nhật 5/10/2026 theo góp ý thầy). **Không đổi hướng đề tài.**
+- Hạn nộp **trùng** với đồ án kỹ sư (ĐAKS), nên thời gian rất sát.
+- ĐACN tách ra từ **ĐAKS**. ĐAKS là mạng ECU CAN mô phỏng trên bàn, nằm ở repo riêng `can-ecu-network`, **không thuộc repo này**.
+
+## 2. Hệ thống tổng thể (để hiểu app nằm ở đâu)
+
+```
+ECU1 VCU  (STM32F407 Hiwonder + Trampoline/OSEK)  tốc độ, buzzer, LED báo
+ECU2 Pedal (STM32F103)                             ga, phanh, cần số
+ECU3 Body  (STM32F103)                             cửa, xi-nhan, khoá cửa
+        │  bus CAN 500 kbit/s, khung theo vehicle.dbc (repo ĐAKS)
+        ▼
+Jetson Orin Nano (Linux) — "Vehicle HAL" giả: SocketCAN → giải mã DBC → JSON theo TÊN tín hiệu
+        │  WebSocket qua Wi-Fi hotspot do Jetson phát; chỉ cho app gửi xuống dải ID 0x500–0x5FF
+        ▼
+App Android (REPO NÀY) — Kotlin + Jetpack Compose, chạy trên điện thoại
+```
+
+- Điện thoại **không** nối vào bus CAN. App chỉ biết tín hiệu theo tên (`VehicleSpeed`, `DoorFL`…), không biết ID CAN.
+- Jetson chạy Linux, **không chạy Android**. Firmware ECU và phần đọc CAN trên Jetson thuộc ĐAKS.
+
+### Ba tầng cảnh báo (lập luận chính của đề tài)
+
+| Tầng | Ai làm | Ví dụ | Phụ thuộc Android? |
+|---|---|---|---|
+| 1. Hành động an toàn | ECU3 tự quyết | Tự khoá khi tốc độ vượt 15 km/h; từ chối lệnh mở từ app khi > 15 km/h (theo DBC) | Không |
+| 2. Cảnh báo tại chỗ | ECU1 (OSEK) | Cửa mở khi > 3 km/h → buzzer + LED | Không |
+| 3. Hiển thị lại | **App (repo này)** | Hình xe, trạng thái khoá, dải cảnh báo; mức cảnh báo cửa lấy đúng `DoorWarnLevel` do ECU1 gửi (DBC 1.0) | Có. App không quyết định an toàn, không tự tính lại mức cảnh báo |
+
+Mất Wi-Fi, Jetson treo hay app đóng thì tầng 1–2 vẫn chạy. App **không bao giờ** là nơi duy nhất báo một cảnh báo an toàn.
+
+## 3. Phạm vi
+
+**Làm (repo này):**
+- Trang trạng thái xe: tốc độ, số, % pin, hình xe (cửa, xi-nhan, đèn, đèn phanh, khoá), hàng đèn báo, chế độ ngày/đêm.
+- Khoá/mở khoá cửa trung tâm: gửi **yêu cầu**, hiện trạng thái thực tế ECU3 báo lại, báo lỗi khi không phản hồi hoặc bị từ chối.
+- Dải cảnh báo, quy tắc xếp ưu tiên, trạng thái "không có dữ liệu".
+- Phần nhận/gửi gói tin trong app.
+- **Bộ giả lập trên laptop** (python-can bus ảo + cantools đọc DBC + gateway giả gửi JSON) để làm app khi chưa có phần cứng.
+
+**Không làm:** firmware ECU, driver CAN, COM, phần đọc CAN trên Jetson (thuộc ĐAKS); cài Android Automotive lên phần cứng; Vehicle HAL thật; build AOSP; điều khiển chuyển động xe từ màn hình.
+
+## 4. Kiến trúc app — 4 tầng, mỗi tầng chỉ biết tầng ngay dưới
+
+| Tầng | Việc | Ghi chú |
+|---|---|---|
+| UI — Jetpack Compose | Kim tốc độ, ô số, hình xe, đèn báo, dải cảnh báo | Thêm tín hiệu = thêm một ô hiển thị |
+| ViewModel | Logic cảnh báo, xếp ưu tiên, nháy | Unit test được trên PC, không cần màn hình |
+| VehicleProperty Repository | Giá trị + tuổi dữ liệu theo tên tín hiệu, kiểu Vehicle HAL | Quá timeout → "không có dữ liệu" |
+| Transport — WebSocket | Nhận/gửi JSON, tự kết nối lại | Đổi nguồn (giả lập / Jetson / Bluetooth) chỉ thay tầng này |
+
+Công nghệ: Kotlin, Jetpack Compose, Kotlin Coroutines + Flow, OkHttp (WebSocket).
+
+### Gói tin (hợp đồng chung với phần Jetson của ĐAKS; thay đổi phải tăng `version` và báo Thắng)
+
+Jetson → app, ảnh chụp toàn bộ tín hiệu mỗi 50 ms; cảnh báo đổi thì gửi ngay:
+```json
+{
+  "version": 1, "seq": 1532, "t_gw_ms": 1790822400123,
+  "signals": { "VehicleSpeed": 35.2, "GearActual": "D", "DoorFL": 0, "DoorFR": null, "LockState": "Locked", "LockCmdResult": "SNA" },
+  "ecu": { "ECU1_VCU": "ok", "ECU2_Pedal": "ok", "ECU3_Body": "timeout" }
+}
+```
+App → Jetson, lệnh khoá (chỉ là yêu cầu, ECU3 quyết định):
+```json
+{ "version": 1, "cmd": "LockCommand", "value": "unlock", "cmd_seq": 41 }
+```
+- `seq` để phát hiện mất gói; `t_gw_ms` để đo trễ; `ecu` báo ECU nào quá timeout.
+- App luôn hiển thị trạng thái **ECU3 báo về** (tín hiệu `LockState`), không hiển thị giá trị vừa bấm.
+
+Quy ước đã chốt (2026-10-25, sau khi viết bộ giả lập; DBC 1.0 chốt ở ĐAKS ngày 2026-10-30, không đổi các quy ước này):
+- **Tên tín hiệu và giá trị lựa chọn viết đúng như DBC** (`"Locked"`, `"D"`, `"SNA"`, `"Off"`), phân biệt hoa thường.
+- **Tên message ≠ tên tín hiệu.** App làm việc với tên tín hiệu. `LockStatus` (0x310) là message chứa `LockState`, `LockSource`, `LockCmdCounterEcho`, `LockCmdResult`. `LockCommand` (0x500) là message chứa `LockReq`, `LockCmdCounter`. Trường `cmd` của gói lệnh mang **tên message** (`"LockCommand"`).
+- **Mất message → giá trị `null`, key vẫn giữ.** `null` = gateway thấy quá timeout; `"SNA"` = chính ECU báo không có giá trị. App hiện "—" cho cả hai.
+- **`LockCmdCounter = cmd_seq % 15`.** App xác nhận lệnh bằng cách so `LockCmdCounterEcho` với `cmd_seq % 15`.
+- **Gateway chặn lệnh sai** (ngoài dải 0x500–0x5FF, giá trị lạ, sai `version`, không phải JSON) chỉ ghi log, không báo lại app.
+- **Tín hiệu gửi ngay khi đổi** (không chờ chu kỳ 50 ms): tạm theo `ALERT_SIGNALS` trong `simulator/gateway.py`; Thắng rà lại khi viết spec gói tin.
+- Khoảng cách giữa các gói trên Windows dao động 0–68 ms (trung vị 50 ms) do bước timer; số đo chính thức Q4/Q5 đo trên Jetson.
+
+## 5. Yêu cầu
+
+Tên tín hiệu lấy theo `vehicle.dbc` của ĐAKS. App không tự đặt tên.
+
+| # | Chức năng | Tín hiệu |
+|---|---|---|
+| F1 | Đồng hồ tốc độ (km/h) | `VehicleSpeed` |
+| F2 | Vòng quay mô-tơ | `MotorRpm` |
+| F3 | Số P/R/N/D | `GearActual` (số VCU thực sự vào; `Gear` là số người lái chọn, không dùng để hiển thị) |
+| F4 | % pin, điện áp, pin yếu | `Soc_pct`, `BattVoltage`, `LowBattWarn` |
+| F5 | Đèn báo xi-nhan, cốt/pha | `TurnLeft`, `TurnRight` (trạng thái cần gạt; app tự nháy 1,5 Hz), `Headlight` |
+| F6 | Hiển thị lại cảnh báo cửa theo mức ECU1 quyết định | `DoorWarnLevel` (message `VcuStatus` 0x110 của ECU1, DBC 1.0): 0 Off, 1 Reminder, 2 Warning, 3 Unknown, 7 SNA. App **không** tự tính từ cửa + tốc độ. Cửa nào mở vẫn lấy từ `DoorFL…DoorRR` để vẽ hình xe |
+| F7 | "Không có dữ liệu" khi mất ECU/Jetson | `null`, `"SNA"`, hoặc không nhận gói; thêm `PedalLost`, `BodyLost` (ECU1 báo mất ECU2/ECU3, DBC 1.0) |
+| F8 | Chế độ ngày/đêm | — |
+| F9 | Hình xe nhìn từ trên | `DoorFL…RR`, `TurnLeft/Right`, `Headlight`, `Brake`, `LockState` |
+| F10 | Khoá/mở khoá trung tâm | Gửi: message `LockCommand` (`LockReq`, `LockCmdCounter`). Nhận: message `LockStatus` (`LockState`, `LockSource`, `LockCmdCounterEcho`, `LockCmdResult`) |
+| F11 | Khoá điện và trạng thái READY (thêm 2026-10-30 theo DBC 1.0) | `IgnitionOn`, `ReadyState` (message `VcuStatus` 0x110, ECU1, chu kỳ 100 ms, timeout 500 ms) |
+
+Yêu cầu định lượng (đã củng cố cơ sở; chi tiết và nguồn trong `docs/dacn-co-so-thong-so.md`):
+
+| # | Yêu cầu | Giá trị |
+|---|---|---|
+| Q1 | Màu/ký hiệu đèn báo | Theo UNECE R121 Table 1 |
+| Q2 | Nháy xi-nhan | 90 ± 30 lần/phút (1,5 Hz) |
+| Q3 | Đọc trong một lần liếc | Theo NHTSA 2013; bản rút gọn: thử che mắt 1,5 s / 1,5 s |
+| Q4 | Trễ đến màn hình | Cảnh báo p95 ≤ 100 ms; giá trị chu kỳ p95 ≤ 150 ms |
+| Q5 | Hiện "không có dữ liệu" | ≤ timeout DBC + 50 ms + Q4 |
+| Q6 | Độ mượt | p95 thời gian khung ≤ 16,7 ms; 0 khung > 700 ms |
+| Q7 | Tương phản | Chữ thường ≥ 4,5:1; chữ quan trọng ≥ 7:1 |
+| Q8 | Khoá cửa | Phản hồi tại chỗ ≤ 100 ms; xác nhận ECU3 ≤ 1,0 s |
+
+Giao diện thiết kế cho **màn hình nằm ngang**, co giãn theo kích thước (sau này có thể chạy trên máy tính bảng 7–8 inch mà không sửa code). Activity đã khoá `android:screenOrientation="landscape"`.
+
+### Hướng thiết kế giao diện (Thắng chốt 2026-10-26, làm ở A4)
+
+- **Phong cách:** nền tối, các khối "kính" bo góc nổi trên nền (trong suốt nhẹ khoảng 8–12 %, viền sáng mảnh, bóng đổ), ánh sáng loang nhẹ. Tham khảo mẫu trên mạng (Dribbble, D.F.Y. Studio) **chỉ về phong cách**: không chép hình, không dùng ảnh hay asset của họ; hình xe tự vẽ vector.
+- **Bố cục (kiểu cụm đồng hồ hai cung tròn):** hàng đèn báo trên cùng, xi-nhan hai bên; trái = đồng hồ tốc độ cung tròn (Canvas); giữa = hình xe nhìn từ trên + biểu tượng khoá + vạch đường trôi nhẹ; phải = pin (% , điện áp) + vòng quay mô-tơ; dưới giữa = số P R N D (`GearActual`); dưới cùng = dải cảnh báo. Vẫn đủ 6 vùng chức năng như đề xuất.
+- **Ràng buộc khi làm hiệu ứng:** chữ quan trọng đạt tương phản ≥ 7:1 ở cả chỗ nền sáng nhất (Q7); hiệu ứng chuyển động/phát sáng nhỏ, không kéo mắt (Q3); đo thời gian khung khi bật/tắt hiệu ứng (Q6) và đưa vào báo cáo.
+- **Kính mờ thật (làm nhoè nền phía sau):** Compose không có sẵn; cần Android 12+ (`RenderEffect`) hoặc thư viện ngoài (phải hỏi Thắng trước khi thêm). Máy minSdk < 31 chỉ hiện khối trong suốt không nhoè.
+- **Ngoài phạm vi dù mẫu có:** bản đồ, nhạc, thời tiết, điều hoà.
+- Trước khi code A4: làm bản mock-up để Thắng duyệt.
+
+## 6. Môi trường
+
+- Windows, PowerShell, Android Studio.
+- Thư mục: `C:\Users\admin\AndroidStudioProjects\can-hmi-android`. Tên project Gradle: `CanHmi`.
+- Package / applicationId: `vn.edu.hust.canhmi`. minSdk 26, targetSdk 36, compileSdk `release(37)`, Kotlin DSL + version catalog (`gradle/libs.versions.toml`).
+- Phiên bản do mẫu Android Studio sinh ra (as of 2026-10-23): Gradle wrapper 9.3.1, AGP 9.1.1 (Kotlin tích hợp sẵn trong AGP, nên không có plugin `kotlin-android`), plugin Kotlin Compose 2.2.10, JDK toolchain 21, Compose BOM 2024.09.00, core-ktx 1.19.0, activity-compose 1.13.0, lifecycle 2.11.0.
+- Lưu ý: Compose BOM 2024.09.00 cũ hơn nhiều so với các thư viện khác. Chưa đổi; nếu gặp lỗi liên quan Compose thì báo Thắng trước khi nâng.
+- Máy thật: Samsung SM-A576B, Android 16 (API 36.1), arm64.
+- Máy ảo có sẵn: "Myphone" (Android 10, API 29), "Google Car on x86_64 emulator" (Android 14 Automotive).
+
+## 7. Thư mục
+
+```
+app/          mã nguồn app Android
+simulator/    bộ giả lập Python (python-can + cantools + websockets) và gateway giả — ĐÃ CÓ (Claude Code viết 2026-10-25); cách chạy và nguồn DBC xem simulator/README.md
+docs/         tài liệu: cơ sở thông số, spec gói tin, ghi chú
+references/   tài liệu tham khảo Thắng gom vào (đề xuất ĐACN, chuẩn, tài liệu khác)
+```
+
+Hiện có trong `references/`:
+- `Đề xuất ĐACN — HMI cụm đồng hồ trên Android.pdf`: bản đề xuất đầy đủ 13 trang (đã gồm cập nhật 5/10). Tên file và header còn chữ "cụm đồng hồ" từ bản cũ, còn nội dung là "màn hình trung tâm".
+- `Đề xuất ĐACN — HMI màn hình trung tâm Android.pptx`: slide trình bày đề xuất với thầy (11 slide).
+- Hai bản lệch nhau vài chỗ (`VehSpeed`/`VehicleSpeed`, DBC 0.1/0.2, `LockStatus` "mới"/"đã có"). Khi lệch thì theo `vehicle.dbc` hiện hành của ĐAKS và CLAUDE.md này.
+- Q4, Q8 trong hai file này là giá trị cũ; giá trị hiện hành ở mục 5 của file này và trong `docs/dacn-co-so-thong-so.md`.
+
+`references/` chỉ để đọc. Không sửa, không xoá, không đổi tên file trong đó. Khi cần biết đề xuất gốc hay một chuẩn cụ thể thì tìm ở đây trước.
+
+## 8. Quy tắc làm việc (bắt buộc)
+
+1. **Thắng tự học và tự viết phần chính của app** để bảo vệ trước hội đồng. Claude app giảng và chấm. Claude Code **không tự viết code tính năng** (UI, ViewModel, Repository, Transport, logic cảnh báo) khi Thắng chưa yêu cầu rõ. Việc khuôn mẫu (dọn môi trường, cấu hình build, script, sắp xếp thư mục, bộ giả lập nếu được giao) thì làm được.
+2. Comment trong code viết **tiếng Việt**.
+3. **Không cài app lên điện thoại** (`installDebug`, `adb install`) khi Thắng chưa xác nhận ngay lượt trước. Việc chạy app do Thắng bấm Run trong Android Studio.
+4. **Không chạy Gradle khi Android Studio đang mở và đang build/sync**, để tránh hai tiến trình cùng ghi cache. Hỏi Thắng đã đóng Android Studio chưa trước khi chạy `gradlew`.
+5. **Không đổi phiên bản** AGP, Kotlin, Compose BOM, thư viện, Gradle wrapper, compileSdk/targetSdk mà không báo nguyên nhân và chờ Thắng đồng ý.
+6. Git: chưa có repo thì không tự `git init`. Khi đã có thì không commit, merge hay push nếu Thắng chưa nói rõ. Chỉ merge vào main khi Thắng nói "merge".
+7. Không đổi định dạng gói tin ở mục 4 mà không tăng `version` và báo Thắng, vì phía Jetson (ĐAKS) dùng chung.
+8. Mỗi lần làm xong phải báo cáo: đã chạy lệnh gì, kết quả, file nào đổi, việc gì còn dở. Thắng gửi báo cáo này cho Claude app review.
+
+## 9. Trạng thái (cập nhật 2026-10-30)
+
+- A1 XONG (2026-10-26): `HmiScreen.kt` (khung 6 vùng, ô Tốc độ đọc `StateFlow` qua `collectAsState`, nút `PedalButton` nhấn giữ/thả), `HmiViewModel.kt` (vòng mô phỏng 50 ms trong `viewModelScope`, hàm thuần `nextSpeed` ngoài class), `src/test/.../SpeedModelTest.kt` (6 unit test xanh, gồm test biên). Tất cả do Thắng tự viết.
+- Tiếp theo: A2 phần còn lại (Thắng tự chạy bộ giả lập, viết `docs/spec-goi-tin.md`), rồi A3.
+- A2: bộ giả lập xong, chạy đạt 7 kịch bản (DBC 0.2-draft chép từ ĐAKS). Còn: Thắng viết `docs/spec-goi-tin.md` theo quy ước ở mục 4, và tự chạy thử bộ giả lập.
+- **DBC 1.0 đã chốt ở repo ĐAKS (nhánh main, 2026-10-30).** So với 0.2-draft: thêm message 0x110 `VcuStatus` (ECU1, 100 ms, timeout 500 ms: `IgnitionOn`, `ReadyState`, `PedalLost`, `BodyLost`, `DoorWarnLevel`); tín hiệu cũ không đổi bit, chỉ sửa comment. Việc phía ĐACN: (1) chép DBC 1.0 vào `simulator/dbc/` và cho bộ giả lập phát 0x110 — giao Claude Code; (2) app hiển thị READY, khoá điện, mức cảnh báo cửa theo `DoorWarnLevel` — Thắng làm ở A4/A5.
+- Trạng thái ĐAKS được Thắng cập nhật vào chat Claude app của ĐACN để hai bên khớp nhau.
+- Để app nối được `ws://` sau này cần quyền `INTERNET` + cho phép cleartext (ghi chú ở `simulator/README.md` mục 6); làm ở A3.
+- Báo cáo tiến độ với thầy dự kiến 5/11/2026.
+- Đã tạo project từ mẫu Empty Activity (Compose).
+- Đã sửa compileSdk lên 37 (thư viện của mẫu đòi ≥ 37), đã cài Android SDK Platform 37.0.
+- Lỗi build do cache Gradle hỏng một phần (`Unable to load class 'org.jetbrains.kotlin.config.KotlinCompilerVersion'`) ĐÃ SỬA bằng cách xoá sạch ~/.gradle/caches, ~/.gradle/daemon và thư mục build của project. Build OK, app mẫu đã chạy trên Samsung SM-A576B (2026-10-23).
+- Lộ trình chi tiết các giai đoạn A0–A7 (việc, kết quả đạt, phụ thuộc ĐAKS, ai làm phần nào): `docs/lo-trinh-dacn.md`. Đang ở A1 (Kotlin + Compose), bài 1 (state).
+- (Cũ) Việc tiếp theo sau khi build được: chạy app mẫu "Hello ĐACN!" trên điện thoại → Thắng học cấu trúc project → học Kotlin + Compose → bộ giả lập → tầng Transport/Repository.
