@@ -44,6 +44,9 @@ class VehicleRepository(
         }
     }
 
+    // Gửi một gói chữ xuống gateway (lệnh khoá). false = chưa có kết nối, không gửi được
+    fun send(text: String): Boolean = transport.send(text)
+
     // Đồng hồ đơn điệu (không nhảy khi đổi giờ hệ thống) — dùng để đo khoảng thời gian
     private fun nowMs(): Long = SystemClock.elapsedRealtime()
 }

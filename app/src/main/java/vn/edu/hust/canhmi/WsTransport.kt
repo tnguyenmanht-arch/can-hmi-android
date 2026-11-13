@@ -24,6 +24,18 @@ class WsTransport(
         .build()
 ) {
 
+    // Kết nối đang mở; null = chưa có hoặc đã mất.
+    // Ghi từ luồng OkHttp, đọc từ luồng chính → @Volatile để luồng nào cũng thấy giá trị mới nhất
+    @Volatile
+    private var current: WebSocket? = null
+
+    // Gửi một gói chữ xuống gateway (lệnh khoá). Trả false nếu chưa có kết nối hoặc OkHttp từ chối
+    fun send(text: String): Boolean {
+        val ok = current?.send(text) ?: false
+        Log.i(TAG, if (ok) "Gửi: $text" else "Không gửi được (chưa kết nối): $text")
+        return ok
+    }
+
     // Luồng gói chữ "không bao giờ dứt": mất kết nối thì chờ RECONNECT_DELAY_MS rồi nối lại
     fun messages(url: String): Flow<String> = flow {
         while (true) {
@@ -45,6 +57,7 @@ class WsTransport(
 
             // Kết nối xong
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                current = webSocket                // từ giờ send() gửi qua kết nối này
                 Log.i(TAG, "Đã kết nối $url")
             }
 
@@ -70,7 +83,10 @@ class WsTransport(
             }
         })
         // Giữ hộp mở cho tới khi kết thúc; lúc kết thúc thì huỷ kết nối, không để kết nối mồ côi
-        awaitClose { ws.cancel() }
+        awaitClose {
+            if (current === ws) current = null     // kết nối này hết hiệu lực → send() báo false
+            ws.cancel()
+        }
     }
 
     private companion object {

@@ -1,6 +1,7 @@
 package vn.edu.hust.canhmi
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +30,7 @@ private const val NO_DATA = "—"
 fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
     // Chuyển StateFlow của ViewModel thành state của Compose — chỉ tầng UI làm việc này
     val vehicle by vm.vehicle.collectAsState()
+    val lockUi by vm.lockUi.collectAsState()
 
     // Định dạng sẵn từng ô: có số thì in, không có thì in "—"
     val speedText = vehicle.number("VehicleSpeed")?.let { "%.1f".format(it) } ?: NO_DATA
@@ -60,9 +64,14 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
             Box(modifier = Modifier.weight(2f).fillMaxHeight().background(Color(0xFF1565C0))) {
                 Text(text = "$speedText km/h", color = Color.White, fontSize = 43.sp)
             }
-            // Ô Hình xe: làm ở A4
+            // Ô Hình xe: A4 sẽ vẽ hình xe; TẠM THỜI đặt bảng khoá cửa (F10) ở đây
             Box(modifier = Modifier.weight(1.5f).fillMaxHeight().background(Color(0xFF2E7D32))) {
-                Text(text = "Hình xe", color = Color.White)
+                LockPanel(
+                    lockState = vehicle.text("LockState"),
+                    lockSource = vehicle.text("LockSource"),
+                    ui = lockUi,
+                    onPress = vm::requestLock
+                )
             }
             // Ô Pin (F4)
             Box(modifier = Modifier.weight(1f).fillMaxHeight().background(Color(0xFF6A1B9A))) {
@@ -73,6 +82,52 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
         // Hàng 3: dải cảnh báo — cao cố định 56 dp (làm ở A5)
         Box(modifier = Modifier.fillMaxWidth().height(56.dp).background(Color(0xFFB71C1C))) {
             Text(text = "Dải cảnh báo", color = Color.White)
+        }
+    }
+}
+
+// Bảng khoá cửa TẠM (F10): trạng thái khoá + nút bấm + kết quả lệnh. A4 sẽ thay bằng biểu tượng trên hình xe.
+@Composable
+private fun LockPanel(lockState: String?, lockSource: String?, ui: LockUi, onPress: (Boolean) -> Unit) {
+    // Chữ trạng thái LUÔN theo LockState ECU3 báo về, không theo nút vừa bấm (spec 8.4)
+    val stateText = when (lockState) {
+        "Locked" -> "Đã khoá"
+        "Unlocked" -> "Đã mở khoá"
+        "Fault" -> "Lỗi khoá"
+        else -> NO_DATA
+    }
+    // Ai đổi trạng thái gần nhất (giúp thấy tầng 1: ECU3 tự khoá theo tốc độ)
+    val sourceText = when (lockSource) {
+        "App" -> "app"
+        "AutoSpeed" -> "tự khoá theo tốc độ"
+        "Ecu3Button" -> "nút trên xe"
+        else -> null
+    }
+    // Nút đổi chữ theo trạng thái thật: đang khoá → "Mở khoá", đang mở → "Khoá"; không rõ → không cho bấm
+    val canPress = lockState == "Locked" || lockState == "Unlocked"
+    val wantLocked = lockState == "Unlocked"
+    val buttonText = when (lockState) {
+        "Locked" -> "Mở khoá"
+        "Unlocked" -> "Khoá"
+        else -> NO_DATA
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(text = "Khoá cửa: $stateText", color = Color.White, fontSize = 28.sp)
+        if (sourceText != null) {
+            Text(text = "Nguồn: $sourceText", color = Color.White, fontSize = 18.sp)
+        }
+        Button(onClick = { onPress(wantLocked) }, enabled = canPress) {
+            Text(text = buttonText, fontSize = 24.sp)
+        }
+        if (ui.pending) {
+            Text(text = "Đang xử lý…", color = Color.White, fontSize = 20.sp)
+        }
+        ui.message?.let {
+            Text(text = it, color = Color(0xFFFFD54F), fontSize = 20.sp)
         }
     }
 }
