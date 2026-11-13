@@ -77,6 +77,8 @@ App → Jetson, lệnh khoá (chỉ là yêu cầu, ECU3 quyết định):
 - `seq` để phát hiện mất gói; `t_gw_ms` để đo trễ; `ecu` báo ECU nào quá timeout.
 - App luôn hiển thị trạng thái **ECU3 báo về** (tín hiệu `LockState`), không hiển thị giá trị vừa bấm.
 
+**Spec đầy đủ (đã duyệt, v1, 2026-11-10): `docs/spec-goi-tin.md`** — bảng 22 tín hiệu, quy tắc gửi, `null`/`"SNA"`, lệnh khoá và vòng xác nhận bằng echo (gồm `AlreadyInState` xử lý như `Done`), phát hiện mất kết nối (tạm 500 ms). Code app phải theo spec này; mục dưới chỉ là tóm tắt.
+
 Quy ước đã chốt (2026-10-25, sau khi viết bộ giả lập; DBC 1.0 chốt ở ĐAKS ngày 2026-10-30, không đổi các quy ước này):
 - **Tên tín hiệu và giá trị lựa chọn viết đúng như DBC** (`"Locked"`, `"D"`, `"SNA"`, `"Off"`), phân biệt hoa thường.
 - **Tên message ≠ tên tín hiệu.** App làm việc với tên tín hiệu. `LockStatus` (0x310) là message chứa `LockState`, `LockSource`, `LockCmdCounterEcho`, `LockCmdResult`. `LockCommand` (0x500) là message chứa `LockReq`, `LockCmdCounter`. Trường `cmd` của gói lệnh mang **tên message** (`"LockCommand"`).
@@ -97,7 +99,7 @@ Tên tín hiệu lấy theo `vehicle.dbc` của ĐAKS. App không tự đặt t�
 | F3 | Số P/R/N/D | `GearActual` (số VCU thực sự vào; `Gear` là số người lái chọn, không dùng để hiển thị) |
 | F4 | % pin, điện áp, pin yếu | `Soc_pct`, `BattVoltage`, `LowBattWarn` |
 | F5 | Đèn báo xi-nhan, cốt/pha | `TurnLeft`, `TurnRight` (trạng thái cần gạt; app tự nháy 1,5 Hz), `Headlight` |
-| F6 | Hiển thị lại cảnh báo cửa theo mức ECU1 quyết định | `DoorWarnLevel` (message `VcuStatus` 0x110 của ECU1, DBC 1.0): 0 Off, 1 Reminder, 2 Warning, 3 Unknown, 7 SNA. App **không** tự tính từ cửa + tốc độ. Cửa nào mở vẫn lấy từ `DoorFL…DoorRR` để vẽ hình xe |
+| F6 | Hiển thị lại cảnh báo cửa theo mức ECU1 quyết định | `DoorWarnLevel` (message `VcuStatus` 0x110 của ECU1, DBC 1.0): 0 Off, 1 Reminder, 2 Warning, 3 Unknown, 7 SNA. App **không** tự tính từ cửa + tốc độ. Cửa nào mở vẫn lấy từ `DoorFL…DoorRR` để vẽ hình xe. Ánh xạ hiển thị: `Off` → không cảnh báo; `Reminder` (cửa mở, khoá điện ON, xe đứng) → chỉ đèn báo + hình xe; `Warning` (cửa mở, > 3 km/h, giữ tới < 2 km/h) → dải cảnh báo đỏ; `Unknown`/`SNA`/`null` → "không có dữ liệu", **không** hiện đỏ (lúc mới khởi động có thể `Unknown` vài chục ms) |
 | F7 | "Không có dữ liệu" khi mất ECU/Jetson | `null`, `"SNA"`, hoặc không nhận gói; thêm `PedalLost`, `BodyLost` (ECU1 báo mất ECU2/ECU3, DBC 1.0) |
 | F8 | Chế độ ngày/đêm | — |
 | F9 | Hình xe nhìn từ trên | `DoorFL…RR`, `TurnLeft/Right`, `Headlight`, `Brake`, `LockState` |
@@ -157,26 +159,21 @@ Hiện có trong `references/`:
 
 ## 8. Quy tắc làm việc (bắt buộc)
 
-1. **Thắng tự học và tự viết phần chính của app** để bảo vệ trước hội đồng. Claude app giảng và chấm. Claude Code **không tự viết code tính năng** (UI, ViewModel, Repository, Transport, logic cảnh báo) khi Thắng chưa yêu cầu rõ. Việc khuôn mẫu (dọn môi trường, cấu hình build, script, sắp xếp thư mục, bộ giả lập nếu được giao) thì làm được.
+1. **Cách làm từ 2026-11-13 (A3 trở đi):** Thắng quen C nhúng, không đi sâu viết Kotlin. Claude app giảng lý thuyết/luồng rồi **viết luôn code**; Thắng đọc hiểu luồng và ý nghĩa từng hàm (để bảo vệ được), chạy thử, báo kết quả. Claude Code chỉ viết code tính năng khi Thắng giao rõ. Code A1 (`HmiScreen.kt`, `HmiViewModel.kt`, `SpeedModelTest.kt`) do Thắng tự viết. Tài liệu (spec, báo cáo…) do Claude soạn, Thắng duyệt.
 2. Comment trong code viết **tiếng Việt**.
 3. **Không cài app lên điện thoại** (`installDebug`, `adb install`) khi Thắng chưa xác nhận ngay lượt trước. Việc chạy app do Thắng bấm Run trong Android Studio.
 4. **Không chạy Gradle khi Android Studio đang mở và đang build/sync**, để tránh hai tiến trình cùng ghi cache. Hỏi Thắng đã đóng Android Studio chưa trước khi chạy `gradlew`.
 5. **Không đổi phiên bản** AGP, Kotlin, Compose BOM, thư viện, Gradle wrapper, compileSdk/targetSdk mà không báo nguyên nhân và chờ Thắng đồng ý.
-6. Repo git cục bộ đã có (nhánh main, chưa có remote). Không commit/merge/push khi Thắng chưa nói rõ. Trước mỗi lần làm việc chạy `git status`; thấy CLAUDE.md đổi mà không ai sửa thì báo Thắng.
+6. Git: chưa có repo thì không tự `git init`. Khi đã có thì không commit, merge hay push nếu Thắng chưa nói rõ. Chỉ merge vào main khi Thắng nói "merge".
 7. Không đổi định dạng gói tin ở mục 4 mà không tăng `version` và báo Thắng, vì phía Jetson (ĐAKS) dùng chung.
 8. Mỗi lần làm xong phải báo cáo: đã chạy lệnh gì, kết quả, file nào đổi, việc gì còn dở. Thắng gửi báo cáo này cho Claude app review.
 
-## 9. Trạng thái (cập nhật 2026-10-30)
+## 9. Trạng thái (cập nhật 2026-11-13)
 
-- A1 XONG (2026-10-26): `HmiScreen.kt` (khung 6 vùng, ô Tốc độ đọc `StateFlow` qua `collectAsState`, nút `PedalButton` nhấn giữ/thả), `HmiViewModel.kt` (vòng mô phỏng 50 ms trong `viewModelScope`, hàm thuần `nextSpeed` ngoài class), `src/test/.../SpeedModelTest.kt` (6 unit test xanh, gồm test biên). Tất cả do Thắng tự viết.
-- Tiếp theo: A2 phần còn lại (Thắng tự chạy bộ giả lập, viết `docs/spec-goi-tin.md`), rồi A3.
-- A2: bộ giả lập xong, chạy đạt 7 kịch bản (DBC 0.2-draft chép từ ĐAKS). Còn: Thắng viết `docs/spec-goi-tin.md` theo quy ước ở mục 4, và tự chạy thử bộ giả lập.
-- **DBC 1.0 đã chốt ở repo ĐAKS (nhánh main, 2026-10-30).** So với 0.2-draft: thêm message 0x110 `VcuStatus` (ECU1, 100 ms, timeout 500 ms: `IgnitionOn`, `ReadyState`, `PedalLost`, `BodyLost`, `DoorWarnLevel`); tín hiệu cũ không đổi bit, chỉ sửa comment. Việc phía ĐACN: (1) chép DBC 1.0 vào `simulator/dbc/` và cho bộ giả lập phát 0x110 — giao Claude Code; (2) app hiển thị READY, khoá điện, mức cảnh báo cửa theo `DoorWarnLevel` — Thắng làm ở A4/A5.
-- Trạng thái ĐAKS được Thắng cập nhật vào chat Claude app của ĐACN để hai bên khớp nhau.
-- Để app nối được `ws://` sau này cần quyền `INTERNET` + cho phép cleartext (ghi chú ở `simulator/README.md` mục 6); làm ở A3.
-- Báo cáo tiến độ với thầy dự kiến 5/11/2026.
-- Đã tạo project từ mẫu Empty Activity (Compose).
-- Đã sửa compileSdk lên 37 (thư viện của mẫu đòi ≥ 37), đã cài Android SDK Platform 37.0.
-- Lỗi build do cache Gradle hỏng một phần (`Unable to load class 'org.jetbrains.kotlin.config.KotlinCompilerVersion'`) ĐÃ SỬA bằng cách xoá sạch ~/.gradle/caches, ~/.gradle/daemon và thư mục build của project. Build OK, app mẫu đã chạy trên Samsung SM-A576B (2026-10-23).
-- Lộ trình chi tiết các giai đoạn A0–A7 (việc, kết quả đạt, phụ thuộc ĐAKS, ai làm phần nào): `docs/lo-trinh-dacn.md`. Đang ở A1 (Kotlin + Compose), bài 1 (state).
-- (Cũ) Việc tiếp theo sau khi build được: chạy app mẫu "Hello ĐACN!" trên điện thoại → Thắng học cấu trúc project → học Kotlin + Compose → bộ giả lập → tầng Transport/Repository.
+- Lộ trình A0–A7: `docs/lo-trinh-dacn.md`. Cơ sở thông số Q1–Q8: `docs/dacn-co-so-thong-so.md`. Spec gói tin: `docs/spec-goi-tin.md`.
+- A0 xong 2026-10-23 (Android Studio, compileSdk 37, chạy trên Samsung SM-A576B).
+- A1 XONG 2026-10-26: `HmiScreen.kt` (khung 6 vùng, ô Tốc độ đọc `StateFlow` qua `collectAsState`, `PedalButton` nhấn giữ/thả), `HmiViewModel.kt` (vòng mô phỏng 50 ms trong `viewModelScope`, hàm thuần `nextSpeed` ngoài class), `src/test/.../SpeedModelTest.kt` (6 unit test xanh, gồm test biên). Thắng tự viết.
+- A2 XONG 2026-11-10: bộ giả lập lên DBC 1.0 (ĐAKS main, commit DBC `4f34f34`), 8 kịch bản gồm `khoi_dong`, chạy song song không timeout giả; spec gói tin v1 đã duyệt. Logic VcuStatus của ECU1 giả còn 7 chỗ "TẠM — chờ ĐAKS chốt" (`simulator/README.md` mục 10).
+- A3 đang làm: bài 2 xong (quyền `INTERNET`, `network_security_config.xml` chỉ cho 127.0.0.1 / 10.0.2.2 / 10.42.0.1, OkHttp 4.12.0, `AppConfig.kt`); bài 3: `WsTransport.kt` (callbackFlow + tự nối lại 1 s) do Claude viết 2026-11-13, đang chạy thử với Logcat. Tiếp: bài 4 `VehicleRepository.kt`, bài 5 nối ViewModel/UI. Kết quả A3 cần đạt: app hiện tốc độ thật từ giả lập; tắt giả lập thì ô thành "—" trong ≤ 500 ms; bật lại thì tự nối lại.
+- Trạng thái ĐAKS được Thắng cập nhật vào chat Claude app của ĐACN để hai bên khớp nhau. Buổi báo cáo tiến độ với thầy ngày 5/11/2026 đã qua.
+- CLAUDE.md đã nhiều lần bị trả về bản cũ (nghi một trình soạn thảo đang mở file lưu đè). Trước khi làm việc: `git diff CLAUDE.md`; nếu thấy mất các mục trên thì báo Thắng.
