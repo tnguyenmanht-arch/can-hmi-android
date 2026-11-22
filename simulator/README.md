@@ -44,6 +44,7 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 | `gateway.py` | Bus → JSON → WebSocket (0.0.0.0:8765), nhận lệnh từ app, chặn ID ngoài 0x500–0x5FF. Chạy riêng được (dành cho Jetson) |
 | `scenarios.py` | Chạy 3 ECU + gateway trong một tiến trình theo kịch bản |
 | `test_client.py` | Client WebSocket: in JSON, in phần thay đổi, thống kê, gửi thử lệnh |
+| `analyze_perf.py` | Phân tích log hiệu năng đường truyền Q9 của app (và của gateway nếu có), xem mục 12 |
 
 ## 3. Cài đặt (Windows, PowerShell)
 
@@ -222,3 +223,33 @@ Chỗ DBC/tài liệu chưa nói rõ: đã chọn cách đơn giản nhất, đ�
 - Không giả lập các chi tiết phía phần cứng ECU2: đọc cần số ổn định ≥ 20 ms, `Gear` SNA khi không có chân nào hoặc hai chân cùng lúc, ngưỡng ADC 5–95 % cho `AccelPedal_pct` SNA. Kịch bản bật SNA chân ga trực tiếp bằng `accel_sna`.
 - Comment `LockCmdCounterEcho` trong DBC 1.0 vẫn ghi "quá 500 ms… báo khoá không phản hồi", còn Q8 hiện hành của ĐACN là 1,0 s. App theo Q8.
 - Chưa có E2E (counter/CRC) trên khung, vì DBC 1.0 chỉ để dành byte 6–7 của `Pedal`.
+
+## 12. Đo hiệu năng đường truyền (Q9)
+
+Định nghĩa và ngưỡng: `docs/dacn-co-so-thong-so.md`, mục Q9 (ITU-T Y.1541 lớp 0).
+
+1. Chạy giả lập kèm log gateway (thêm `--perf-log`, chạy được với mọi kịch bản; trên Jetson dùng `gateway.py` với cùng tuỳ chọn):
+   ```
+   .venv\Scripts\python.exe scenarios.py khoa_mo_khoa --perf-log gw.csv
+   ```
+2. Mở app. App tự ghi log mỗi lần mở (hằng `PERF_LOG_ENABLED` trong `PerfLog.kt`); đường dẫn file in ở Logcat, tag `PerfLog`.
+3. Đo đủ: ≥ 10 000 gói (khoảng 8–9 phút) cho Q9a/Q9b; ≥ 50 lần bấm khoá/mở cho Q9d.
+4. Thoát app (nút Back) để app ghi nốt log, rồi lấy file về:
+   ```
+   adb pull /sdcard/Android/data/vn.edu.hust.canhmi/files/perf/
+   ```
+5. (Tuỳ chọn, cho Q9c) đo lệch đồng hồ điện thoại − máy tính khi điện thoại còn cắm cáp:
+   ```
+   .venv\Scripts\python.exe analyze_perf.py --measure-offset
+   ```
+6. Phân tích:
+   ```
+   .venv\Scripts\python.exe analyze_perf.py perf\perf_20261114_101500.csv --gw gw.csv --offset-ms 37 --report ket_qua_q9.md
+   ```
+   Thêm `--plot hinh` để vẽ biểu đồ (cần `pip install matplotlib`, chưa có trong `requirements.txt`).
+
+Ghi chú:
+- `t_gw_ms` giờ lấy từ `timing.wall_ms()` (mịn dưới 1 ms). `time.time()` của Python 3.12 trên Windows nhảy bước khoảng 15,6 ms, làm sai phép đo dao động trễ.
+- Q9b không cần đồng bộ đồng hồ: lệch cố định giữa hai máy tự triệt tiêu, trôi đồng hồ được bù tuyến tính.
+- Q9c cần lệch đồng hồ. `--measure-offset` dùng `adb shell date +%s%3N`; điện thoại không hỗ trợ thì đồng bộ cả hai máy với cùng một máy chủ NTP và ghi sai số đồng bộ vào báo cáo.
+- Đã chạy thử trên Linux với client giả đóng vai app (80 s, 52 lệnh): mọi chỉ số tính ra hợp lý. **Chưa chạy với app thật.**

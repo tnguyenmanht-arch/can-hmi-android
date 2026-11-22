@@ -115,16 +115,17 @@ Yêu cầu định lượng (đã củng cố cơ sở; chi tiết và nguồn t
 | Q3 | Đọc trong một lần liếc | Theo NHTSA 2013; bản rút gọn: thử che mắt 1,5 s / 1,5 s |
 | Q4 | Trễ đến màn hình | Cảnh báo p95 ≤ 100 ms; giá trị chu kỳ p95 ≤ 150 ms |
 | Q5 | Hiện "không có dữ liệu" | ≤ timeout DBC + 50 ms + Q4 |
-| Q6 | Độ mượt | p95 thời gian khung ≤ 16,7 ms; 0 khung > 700 ms |
+| Q6 | Độ mượt (sửa 2026-11-22, chỉ dùng ngưỡng Google công bố) | Khung chậm (> 16 ms) ≤ 50 % (Firebase); 0 khung > 700 ms (Android vitals); p90 thời gian khung ≤ 18,54 ms (Android Performance Tuner, 60 fps). Đo bản **release**. Ghi thêm, không có ngưỡng: p95, tỉ lệ lỡ hạn FrameTimeline |
 | Q7 | Tương phản | Chữ thường ≥ 4,5:1; chữ quan trọng ≥ 7:1 |
 | Q8 | Khoá cửa | Phản hồi tại chỗ ≤ 100 ms; xác nhận ECU3 ≤ 1,0 s |
+| Q9 | Hiệu năng đường truyền gateway ↔ app (thêm 2026-11-14 theo góp ý của thầy; ITU-T Y.1541 lớp 0) | Q9a mất gói ≤ 10⁻³; Q9b dao động trễ (p99,9 − min) ≤ 50 ms; Q9c trễ một chiều trung bình ≤ 100 ms; Q9d trễ khứ hồi lệnh khoá p95 ≤ 1,0 s; Q9e ghi khoảng cách gói, băng thông, thời gian kết nối lại |
 
 Giao diện thiết kế cho **màn hình nằm ngang**, co giãn theo kích thước (sau này có thể chạy trên máy tính bảng 7–8 inch mà không sửa code). Activity đã khoá `android:screenOrientation="landscape"`.
 
 ### Hướng thiết kế giao diện (Thắng chốt 2026-10-26, làm ở A4)
 
 - **Phong cách:** nền tối, các khối "kính" bo góc nổi trên nền (trong suốt nhẹ khoảng 8–12 %, viền sáng mảnh, bóng đổ), ánh sáng loang nhẹ. Tham khảo mẫu trên mạng (Dribbble, D.F.Y. Studio) **chỉ về phong cách**: không chép hình, không dùng ảnh hay asset của họ; hình xe tự vẽ vector.
-- **Bố cục (kiểu cụm đồng hồ hai cung tròn):** hàng đèn báo trên cùng, xi-nhan hai bên; trái = đồng hồ tốc độ cung tròn (Canvas); giữa = hình xe nhìn từ trên + biểu tượng khoá + vạch đường trôi nhẹ; phải = pin (% , điện áp) + vòng quay mô-tơ; dưới giữa = số P R N D (`GearActual`); dưới cùng = dải cảnh báo. Vẫn đủ 6 vùng chức năng như đề xuất.
+- **Bố cục (kiểu cụm đồng hồ hai cung tròn):** hàng đèn báo trên cùng, xi-nhan hai bên; trái = đồng hồ tốc độ cung tròn (Canvas); giữa = hình xe nhìn từ trên + biểu tượng khoá + vạch đường trôi nhẹ; phải = cung PIN (%) + điện áp và vòng quay mô-tơ dạng số phụ (đổi 2026-11-21, xem mục 9); dưới giữa = số P R N D (`GearActual`); dưới cùng = dải cảnh báo. Vẫn đủ 6 vùng chức năng như đề xuất.
 - **Ràng buộc khi làm hiệu ứng:** chữ quan trọng đạt tương phản ≥ 7:1 ở cả chỗ nền sáng nhất (Q7); hiệu ứng chuyển động/phát sáng nhỏ, không kéo mắt (Q3); đo thời gian khung khi bật/tắt hiệu ứng (Q6) và đưa vào báo cáo.
 - **Kính mờ thật (làm nhoè nền phía sau):** Compose không có sẵn; cần Android 12+ (`RenderEffect`) hoặc thư viện ngoài (phải hỏi Thắng trước khi thêm). Máy minSdk < 31 chỉ hiện khối trong suốt không nhoè.
 - **Ngoài phạm vi dù mẫu có:** bản đồ, nhạc, thời tiết, điều hoà.
@@ -168,12 +169,17 @@ Hiện có trong `references/`:
 7. Không đổi định dạng gói tin ở mục 4 mà không tăng `version` và báo Thắng, vì phía Jetson (ĐAKS) dùng chung.
 8. Mỗi lần làm xong phải báo cáo: đã chạy lệnh gì, kết quả, file nào đổi, việc gì còn dở. Thắng gửi báo cáo này cho Claude app review.
 
-## 9. Trạng thái (cập nhật 2026-11-13)
+## 9. Trạng thái (cập nhật 2026-11-22)
 
-- Lộ trình A0–A7: `docs/lo-trinh-dacn.md`. Cơ sở thông số Q1–Q8: `docs/dacn-co-so-thong-so.md`. Spec gói tin: `docs/spec-goi-tin.md`.
+- Lộ trình A0–A7: `docs/lo-trinh-dacn.md`. Cơ sở thông số Q1–Q9: `docs/dacn-co-so-thong-so.md`. Spec gói tin: `docs/spec-goi-tin.md`.
 - A0 xong 2026-10-23 (Android Studio, compileSdk 37, chạy trên Samsung SM-A576B).
 - A1 XONG 2026-10-26: `HmiScreen.kt` (khung 6 vùng, ô Tốc độ đọc `StateFlow` qua `collectAsState`, `PedalButton` nhấn giữ/thả), `HmiViewModel.kt` (vòng mô phỏng 50 ms trong `viewModelScope`, hàm thuần `nextSpeed` ngoài class), `src/test/.../SpeedModelTest.kt` (6 unit test xanh, gồm test biên). Thắng tự viết.
 - A2 XONG 2026-11-10: bộ giả lập lên DBC 1.0 (ĐAKS main, commit DBC `4f34f34`), 8 kịch bản gồm `khoi_dong`, chạy song song không timeout giả; spec gói tin v1 đã duyệt. Logic VcuStatus của ECU1 giả còn 7 chỗ "TẠM — chờ ĐAKS chốt" (`simulator/README.md` mục 10).
-- A3 đang làm: bài 2 xong (quyền `INTERNET`, `network_security_config.xml` chỉ cho 127.0.0.1 / 10.0.2.2 / 10.42.0.1, OkHttp 4.12.0, `AppConfig.kt`); bài 3: `WsTransport.kt` (callbackFlow + tự nối lại 1 s) do Claude viết 2026-11-13, đang chạy thử với Logcat. Tiếp: bài 4 `VehicleRepository.kt`, bài 5 nối ViewModel/UI. Kết quả A3 cần đạt: app hiện tốc độ thật từ giả lập; tắt giả lập thì ô thành "—" trong ≤ 500 ms; bật lại thì tự nối lại.
+- A3 XONG 2026-11-13 = Mốc 1 đạt: `WsTransport.kt` (callbackFlow, tự nối lại 1 s), `SignalTable.kt` (bảng tín hiệu, version/seq, timeout 500 ms) + `SignalTableTest.kt` (8 test), `VehicleRepository.kt` (2 vòng: gói đến + 50 ms), `HmiViewModel.kt`, `HmiScreen.kt` hiện số liệu thật. Đã thấy trên điện thoại: số liệu chạy từ giả lập; tắt giả lập → "—" trong khoảng 0,5 s; tự nối lại; mất một ECU → chỉ ô của ECU đó "—".
+- A5 làm sớm: khoá/mở khoá cửa trung tâm (F10) XONG 2026-11-13 — `LockController.kt` + `LockControllerTest.kt` (10 unit test), nối qua `WsTransport.kt`, `VehicleRepository.kt`, `HmiViewModel.kt`, `HmiScreen.kt` (commit `a97f5ce`). A5 chỉ còn phần cảnh báo: danh sách cảnh báo, quy tắc xếp ưu tiên, luân phiên, hiển thị `DoorWarnLevel` (F6).
+- Công cụ đo Q9 (2026-11-14, Claude viết; đã chạy thử với app thật): app ghi log CSV (`PerfLog.kt` + `PerfLogTest.kt` 6 test; `LockController` ghi kết quả từng lệnh, thêm 2 test; `HmiViewModel` đổi sang `AndroidViewModel` để có thư mục ghi file); gateway ghi log với `--perf-log`; `simulator/analyze_perf.py` tính Q9a–Q9e (README giả lập mục 12). Tổng 33 unit test lúc đó.
+- A4 XONG 2026-11-22: giao diện HMI ngang (Claude viết, Thắng chạy thử đủ kịch bản). `DashMapper.kt` (hàm thuần `VehicleState` → `DashUi`) + `DashMapperTest.kt` (12 test; tổng **45 unit test xanh**), `DashTheme.kt` (màu ngày/đêm theo R121, tương phản ≥ 4,5:1), `DashWidgets.kt` (đồng hồ cung, đèn báo vẽ tay, nhịp nháy 1,5 Hz bằng `LaunchedEffect`), `CarView.kt` (sedan tự vẽ: cửa mở, đèn cốt/pha, phanh, xi-nhan, khoá), `HmiScreen.kt` (hàng đèn báo, tốc độ, xe + khoá + P R N D, pin, dải cảnh báo tạm chỉ báo mất kết nối), `MainActivity.kt` (edge-to-edge). Quyết định: ô phải là cung PIN; vòng quay mô-tơ (F2) và điện áp là số phụ, vì xe điện một cấp số nên vòng quay tỉ lệ với tốc độ. Không mô phỏng thiết kế xe của hãng thật (sở hữu trí tuệ). Giả lập: kịch bản `nhieu_canh_bao` thêm đoạn xi-nhan phải + đèn pha + mở DoorRR.
+- Q6 đo 2026-11-22 bằng `dumpsys gfxinfo` (chi tiết trong `docs/dacn-co-so-thong-so.md`): bản release + tối ưu vẽ lại (mỗi khối chỉ nhận đúng giá trị nó dùng) → khung chậm ~9 %, p90 16 ms, p95 17 ms, 0 khung > 700 ms → đạt Q6 mới. `app/build.gradle.kts` có thêm dòng `signingConfig = signingConfigs.getByName("debug")` trong `release` để cài bản release lên máy đo (Thắng đồng ý). Làm tính năng thì để Build Variant = debug.
+- Tiếp theo: A5 phần cảnh báo (dải cảnh báo theo `DoorWarnLevel`, quy tắc xếp ưu tiên, luân phiên 3 s), viết dạng hàm thuần + test như `DashMapper`.
 - Trạng thái ĐAKS được Thắng cập nhật vào chat Claude app của ĐACN để hai bên khớp nhau. Buổi báo cáo tiến độ với thầy ngày 5/11/2026 đã qua.
-- CLAUDE.md đã nhiều lần bị trả về bản cũ (nghi một trình soạn thảo đang mở file lưu đè). Trước khi làm việc: `git diff CLAUDE.md`; nếu thấy mất các mục trên thì báo Thắng.
+- CLAUDE.md đã nhiều lần bị trả về bản cũ. Nguyên nhân đã xác định 2026-11-21: Android Studio đang mở file sẽ lưu đè bằng bản cũ trong bộ nhớ. Quy tắc: trước khi Claude ghi file thì Thắng đóng tab file đó, hoặc sau khi ghi thì dùng **File → Reload All from Disk**. Trước khi làm việc: `git diff CLAUDE.md`; nếu thấy mất các mục trên thì báo Thắng.

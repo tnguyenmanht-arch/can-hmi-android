@@ -4,35 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import vn.edu.hust.canhmi.ui.theme.CanHmiTheme
 
+// Điểm vào của app: mở một màn hình duy nhất là HmiScreen.
+// A4: bỏ Scaffold + theme mẫu. HmiScreen tự vẽ nền phủ kín cả vùng thanh trạng thái
+// và tự chừa chỗ cho thanh hệ thống (windowInsetsPadding), nên không còn viền trắng quanh màn hình tối.
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge()      // vẽ tràn ra sau thanh trạng thái / thanh điều hướng
         setContent {
-            CanHmiTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    HmiScreen(modifier = Modifier.padding(innerPadding))
-//                    Greeting(
-//                        name = "ĐACN",
-//                        modifier = Modifier.padding(innerPadding)
-//                    )
-                }
-            }
+            HmiScreen()
         }
     }
 }

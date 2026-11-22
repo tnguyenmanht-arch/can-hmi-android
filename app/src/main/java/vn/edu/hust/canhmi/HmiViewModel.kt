@@ -1,12 +1,17 @@
 package vn.edu.hust.canhmi
 
+import android.app.Application
 import android.os.SystemClock
-import androidx.lifecycle.ViewModel
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -36,13 +41,32 @@ private const val LOCK_CHECK_PERIOD_MS = 50L
 // Chiều lên: gateway → WsTransport → VehicleRepository → đây → UI.
 // Chiều xuống (từ A5-sớm): nút trên UI → requestLock → LockController → Repository → Transport → gateway.
 // Sống qua các lần Activity bị tạo lại, nên kết nối không bị mở lại khi xoay màn hình / đổi cỡ chữ.
-class HmiViewModel : ViewModel() {
+// AndroidViewModel (thay vì ViewModel) để lấy được thư mục ghi file log hiệu năng (Q9).
+class HmiViewModel(app: Application) : AndroidViewModel(app) {
 
-    // Repository: nghe gateway, giữ bảng tín hiệu, theo dõi timeout, gửi lệnh
-    private val repository = VehicleRepository(WsTransport())
+    // Log hiệu năng đường truyền (Q9): mỗi lần mở app là một file CSV mới
+    private val perf = PerfLog.open(app.getExternalFilesDir(null))
 
-    // Ảnh trạng thái xe cho UI đọc (state xuống)
+    // Repository: nghe gateway, giữ bảng tín hiệu, theo dõi timeout, gửi lệnh.
+    // Mỗi gói nhận được cũng ghi một dòng PKT vào log hiệu năng.
+    private val repository = VehicleRepository(
+        transport = WsTransport(),
+        onRawPacket = { text, now -> perf.write(PerfCsv.packet(text, now, wallMs())) }
+    )
+
+    // Để ghi LINK_UP / LINK_DOWN đúng một lần mỗi khi kết nối đổi trạng thái
+    private var wasConnected = false
+    // Lệnh khoá gần nhất đã ghi LOCK_END, để không ghi trùng
+    private var loggedOutcome: LockOutcome? = null
+
+    // Ảnh trạng thái xe (tên tín hiệu + giá trị thô)
     val vehicle: StateFlow<VehicleState> = repository.state
+
+    // Những gì màn hình hiện (A4): mỗi lần trạng thái xe đổi thì DashMapper quyết định lại.
+    // stateIn(Eagerly): bắt đầu tính ngay khi ViewModel tạo, giá trị đầu là màn hình "chưa có dữ liệu"
+    val dash: StateFlow<DashUi> = repository.state
+        .map { toDashUi(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toDashUi(VehicleState()))
 
     // Logic lệnh khoá (thuần, có unit test) và trạng thái nút cho UI đọc
     private val lock = LockController()
@@ -50,6 +74,9 @@ class HmiViewModel : ViewModel() {
     val lockUi: StateFlow<LockUi> = _lockUi.asStateFlow()
 
     init {
+        // In đường dẫn file log ra Logcat (lọc tag "PerfLog") để biết lấy file ở đâu
+        perf.file?.let { Log.i("PerfLog", "Ghi log hiệu năng: ${it.absolutePath}") }
+
         // Chạy trong viewModelScope: ViewModel bị huỷ thì mọi vòng dưới đây tự dừng
         repository.start(viewModelScope)
 
@@ -70,16 +97,45 @@ class HmiViewModel : ViewModel() {
     fun requestLock(wantLocked: Boolean) {
         val now = nowMs()
         val packet = lock.onPress(wantLocked, repository.state.value, now) ?: return   // mất kết nối: không gửi
-        if (!repository.send(packet)) lock.onSendFailed(now)
+        if (repository.send(packet)) {
+            perf.write(PerfCsv.lockSent(packet, now, wallMs()))
+        } else {
+            lock.onSendFailed(now)
+        }
+        logLockOutcome()
         _lockUi.value = lock.ui
     }
 
     // Đưa trạng thái xe mới cho LockController rồi cập nhật trạng thái nút cho UI
     private fun updateLock(v: VehicleState) {
-        lock.onUpdate(v, nowMs())
+        val now = nowMs()
+        // Kết nối vừa đổi trạng thái → ghi LINK_UP / LINK_DOWN (đo thời gian kết nối lại, Q9e)
+        if (v.connected != wasConnected) {
+            perf.write(PerfCsv.link(v.connected, now, wallMs()))
+            wasConnected = v.connected
+        }
+        lock.onUpdate(v, now)
+        logLockOutcome()
         _lockUi.value = lock.ui
+    }
+
+    // Có lệnh khoá vừa kết thúc mà chưa ghi → ghi một dòng LOCK_END (đo trễ khứ hồi, Q9d)
+    private fun logLockOutcome() {
+        val o = lock.lastOutcome ?: return
+        if (o === loggedOutcome) return
+        perf.write(PerfCsv.lockEnd(o, wallMs()))
+        loggedOutcome = o
+    }
+
+    // ViewModel bị huỷ (thoát app): ghi nốt log rồi đóng file
+    override fun onCleared() {
+        perf.close()
+        super.onCleared()
     }
 
     // Đồng hồ đơn điệu, cùng loại với Repository
     private fun nowMs(): Long = SystemClock.elapsedRealtime()
+
+    // Giờ hệ thống của điện thoại — chỉ dùng trong log để so với t_gw_ms của gateway
+    private fun wallMs(): Long = System.currentTimeMillis()
 }

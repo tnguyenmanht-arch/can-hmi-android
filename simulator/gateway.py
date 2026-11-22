@@ -9,6 +9,9 @@ Gói gửi app (CLAUDE.md mục 4, version 1):
 Gói app gửi xuống: {"version":1, "cmd":"LockCommand", "value":"lock"|"unlock", "cmd_seq":n}
   - Gateway CHỈ gửi lên bus message có ID trong 0x500–0x5FF; mọi lệnh khác bị chặn và ghi log.
 
+Log hiệu năng đường truyền (Q9): thêm --perf-log <file.csv> để ghi từng gói gửi đi (SNAP), từng
+lệnh đưa lên bus (CMD) và từng lần ECU3 trả số đếm mới (ECHO). Phân tích bằng analyze_perf.py.
+
 Không phụ thuộc phần giả lập: trên Jetson chạy
   python gateway.py --interface socketcan --channel can0
 Trên laptop, gateway phải chạy chung tiến trình với ECU giả (bus 'virtual' chỉ sống trong
@@ -20,7 +23,6 @@ import asyncio
 import json
 import logging
 import socket
-import time
 
 import can
 from websockets.asyncio.server import broadcast, serve
@@ -43,6 +45,37 @@ ALERT_SIGNALS = (
 
 log = logging.getLogger("GATEWAY")
 
+# Cột của file log hiệu năng phía gateway (Q9). Mỗi dòng một sự kiện:
+#   SNAP : vừa gửi một gói cho app        (seq, event = 1 nếu gửi ngay vì cảnh báo đổi, bytes)
+#   CMD  : vừa đưa lệnh khoá lên bus      (cmd_seq, counter = cmd_seq % 15)
+#   ECHO : ECU3 vừa trả số đếm mới (0x310) (echo, result)
+# t_wall_ms = giờ hệ thống của gateway (cùng đồng hồ với t_gw_ms trong gói); t_mono_ms = đồng hồ đơn điệu
+PERF_HEADER = "kind,t_wall_ms,t_mono_ms,seq,event,bytes,cmd_seq,counter,echo,result"
+
+
+class PerfLog:
+    """Ghi log hiệu năng ra CSV; path = None thì không ghi gì."""
+
+    def __init__(self, path=None):
+        self.f = None
+        if path:
+            # buffering=1: ghi từng dòng xuống file, tắt đột ngột (Ctrl+C) cũng không mất
+            self.f = open(path, "w", encoding="utf-8", newline="", buffering=1)
+            self.f.write(PERF_HEADER + "\n")
+            log.info("Ghi log hiệu năng: %s", path)
+
+    def row(self, kind, **cols):
+        if self.f is None:
+            return
+        values = {"t_wall_ms": timing.wall_ms(), "t_mono_ms": round(timing.now() * 1000, 3), **cols}
+        line = ",".join(str(values.get(c, "")) for c in PERF_HEADER.split(",")[1:])
+        self.f.write(f"{kind},{line}\n")
+
+    def close(self):
+        if self.f is not None:
+            self.f.close()
+            self.f = None
+
 
 def lock_command(pkt):
     """Ánh xạ lệnh khoá của app sang tín hiệu message LockCommand (0x500)."""
@@ -62,10 +95,12 @@ COMMAND_ADAPTERS = {"LockCommand": lock_command}
 
 
 class Gateway:
-    def __init__(self, db, bus, period_s=0.05):
+    def __init__(self, db, bus, period_s=0.05, perf_log=None):
         self.db = db
         self.bus = bus
         self.period_s = period_s
+        self.perf = PerfLog(perf_log)
+        self._last_echo = None   # số đếm ECU3 trả gần nhất, để ghi ECHO chỉ khi đổi
         # Message gateway nhận: mọi message không do gateway gửi
         self.rx_msgs = [m for m in db.messages if GATEWAY_NODE not in m.senders]
         # Chỉ chuyển tín hiệu có JETSON_GW trong danh sách nhận
@@ -110,6 +145,12 @@ class Gateway:
             self.max_gap_ms[dbc_msg.name] = max(self.max_gap_ms.get(dbc_msg.name, 0), gap_ms)
         self.last[dbc_msg.name] = (values, now)
         self.stats["rx"] += 1
+        # ECU3 trả số đếm mới → ghi mốc để tách đoạn gateway → ECU3 → gateway trong trễ khứ hồi lệnh (Q9d)
+        if dbc_msg.name == "LockStatus":
+            echo = values.get("LockCmdCounterEcho")
+            if echo != self._last_echo:
+                self._last_echo = echo
+                self.perf.row("ECHO", echo=echo, result=values.get("LockCmdResult"))
 
     def _alive(self, name, now):
         entry = self.last.get(name)
@@ -142,9 +183,12 @@ class Gateway:
         signals, ecu = self.snapshot()
         self._last_alert_key = self._alert_key(signals, ecu)
         self.seq += 1
-        pkt = {"version": PROTOCOL_VERSION, "seq": self.seq, "t_gw_ms": int(time.time() * 1000),
+        # t_gw_ms lấy từ timing.wall_ms(): mịn dưới 1 ms (time.time() trên Windows nhảy bước 15,6 ms)
+        pkt = {"version": PROTOCOL_VERSION, "seq": self.seq, "t_gw_ms": timing.wall_ms(),
                "signals": signals, "ecu": ecu}
-        broadcast(self.clients, json.dumps(pkt, separators=(",", ":"), ensure_ascii=False))
+        text = json.dumps(pkt, separators=(",", ":"), ensure_ascii=False)
+        broadcast(self.clients, text)
+        self.perf.row("SNAP", seq=self.seq, event=int(event), bytes=len(text.encode("utf-8")))
         self.stats["tx_ws"] += 1
         if event:
             self.stats["tx_ws_event"] += 1
@@ -193,6 +237,8 @@ class Gateway:
         except Exception as exc:
             return False, f"tham số sai: {exc}"
         self._bus_send(dbc_msg.frame_id, data)
+        if name == "LockCommand":
+            self.perf.row("CMD", cmd_seq=pkt.get("cmd_seq"), counter=signals.get("LockCmdCounter"))
         return True, f"0x{dbc_msg.frame_id:03X} {name} {signals} data={data.hex()}"
 
     def _bus_send(self, frame_id, data):
@@ -272,6 +318,7 @@ def add_gateway_args(p):
     p.add_argument("--port", type=int, default=8765, help="cổng WebSocket")
     p.add_argument("--period-ms", type=int, default=50, help="chu kỳ gửi ảnh chụp, ms")
     p.add_argument("--dbc", default=str(DBC_PATH), help="đường dẫn vehicle.dbc")
+    p.add_argument("--perf-log", default=None, help="ghi log hiệu năng (Q9) ra file CSV này; bỏ trống = không ghi")
 
 
 def main():
@@ -283,12 +330,13 @@ def main():
         log.warning("Bus 'virtual' chỉ thấy ECU giả trong cùng tiến trình; trên laptop hãy chạy scenarios.py")
     db = load_db(args.dbc)
     bus = open_bus(args.interface, args.channel)
-    gw = Gateway(db, bus, args.period_ms / 1000.0)
+    gw = Gateway(db, bus, args.period_ms / 1000.0, perf_log=args.perf_log)
     try:
         timing.run(gw.run(args.host, args.port))
     except KeyboardInterrupt:
         pass
     finally:
+        gw.perf.close()
         bus.shutdown()
 
 

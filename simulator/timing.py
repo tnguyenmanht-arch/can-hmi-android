@@ -14,6 +14,18 @@ import time
 # Đồng hồ đơn điệu độ phân giải cao, dùng thay time.monotonic() trong toàn bộ simulator
 now = time.perf_counter
 
+# Giờ hệ thống (ms từ 1/1/1970) độ phân giải cao, dùng cho t_gw_ms và log hiệu năng (Q9).
+# Trên Windows với Python 3.12, time.time() cũng nhảy theo bước khoảng 15,6 ms → đo dao động trễ sai.
+# Cách làm: lấy giờ hệ thống MỘT lần lúc khởi động, sau đó cộng thêm thời gian trôi theo perf_counter.
+# Không theo kịp nếu giờ hệ thống bị chỉnh giữa chừng (NTP nhảy) — chấp nhận được cho một lần đo vài chục phút.
+_WALL0 = time.time()
+_PERF0 = time.perf_counter()
+
+
+def wall_ms():
+    """Giờ hệ thống hiện tại, mili giây, mịn tới dưới 1 ms."""
+    return int((_WALL0 + (time.perf_counter() - _PERF0)) * 1000)
+
 
 def _precise_loop_class():
     base = asyncio.ProactorEventLoop if sys.platform == "win32" else asyncio.SelectorEventLoop

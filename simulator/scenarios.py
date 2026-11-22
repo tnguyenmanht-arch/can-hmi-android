@@ -33,7 +33,7 @@ class Sim:
         self.ecu3 = Ecu3Body(self.db, self.inputs, *bus_args)
         self.ecus = {e.node: e for e in (self.ecu1, self.ecu2, self.ecu3)}
         self.gw_bus = open_bus(*bus_args)
-        self.gateway = Gateway(self.db, self.gw_bus, args.period_ms / 1000.0)
+        self.gateway = Gateway(self.db, self.gw_bus, args.period_ms / 1000.0, perf_log=args.perf_log)
         self.target_kmh = None  # tốc độ "người lái" đang cố giữ; None = tự điều khiển chân
 
     def start(self):
@@ -43,6 +43,7 @@ class Sim:
     def stop(self):
         for e in self.ecus.values():
             e.stop()
+        self.gateway.perf.close()   # đóng file log hiệu năng (nếu có --perf-log)
         self.gw_bus.shutdown()
 
     # ---- thao tác cho kịch bản ----
@@ -207,6 +208,15 @@ async def nhieu_canh_bao(sim):
     sim.inputs.doors["DoorFL"] = 0
     sim.inputs.turn_left = 0
     await sim.hold(3)
+    # Phía phải + cửa sau + đèn pha: để kiểm hình xe vẽ đúng cả bên phải (app vẽ bên phải bằng cách lật ngang)
+    sim.say("Xi-nhan phải + đèn pha + mở DoorRR 3 s")
+    sim.inputs.turn_right = 1
+    sim.inputs.headlight = "HighBeam"
+    sim.inputs.doors["DoorRR"] = 1
+    await sim.hold(3)
+    sim.inputs.turn_right = 0
+    sim.inputs.headlight = "LowBeam"
+    sim.inputs.doors["DoorRR"] = 0
     await sim.stop_car()
     await sim.gear("P")
     sim.say("Sạc lại pin về 80 %")

@@ -18,6 +18,12 @@ data class LockUi(
     val message: String? = null     // thông báo kết quả; null = không có gì để báo
 )
 
+// Lệnh khoá kết thúc theo cách nào (ghi log hiệu năng Q9d)
+enum class LockEnd { DONE, ALREADY_IN_STATE, REJECTED, NO_RESPONSE, LINK_LOST, SEND_FAILED }
+
+// Kết quả một lệnh: số thứ tự, cách kết thúc, lúc gửi, lúc kết thúc (ms, đồng hồ đơn điệu)
+data class LockOutcome(val cmdSeq: Long, val end: LockEnd, val sentAtMs: Long, val endAtMs: Long)
+
 // Logic lệnh khoá cửa — phần LOGIC THUẦN, giống SignalTable:
 //   onPress  : người lái bấm → tạo gói lệnh, bắt đầu chờ
 //   onUpdate : có trạng thái xe mới hoặc tới nhịp 50 ms → kiểm echo / hết giờ
@@ -30,7 +36,11 @@ class LockController(
     var ui = LockUi()
         private set
 
-    private var cmdSeq = 0L                 // số thứ tự lệnh, tăng mỗi lần bấm
+    // Lệnh gần nhất đã kết thúc; ViewModel thấy giá trị mới thì ghi một dòng LOCK_END vào log
+    var lastOutcome: LockOutcome? = null
+        private set
+
+    private var cmdSeq = 0L                // số thứ tự lệnh, tăng mỗi lần bấm
     private var waitCounter: Long? = null   // bộ đếm đang chờ ECU3 trả lại; null = không chờ lệnh nào
     private var sentAtMs = 0L               // lúc gửi lệnh đang chờ
     private var messageAtMs = 0L            // lúc bắt đầu hiện thông báo
@@ -62,7 +72,8 @@ class LockController(
     }
 
     // Transport không gửi được (chưa có kết nối WebSocket)
-    fun onSendFailed(nowMs: Long) = finish("Không gửi được lệnh: chưa kết nối gateway", nowMs)
+    fun onSendFailed(nowMs: Long) =
+        finish("Không gửi được lệnh: chưa kết nối gateway", nowMs, LockEnd.SEND_FAILED)
 
     // Gọi mỗi khi có trạng thái xe mới và mỗi 50 ms
     fun onUpdate(vehicle: VehicleState, nowMs: Long) {
@@ -74,24 +85,28 @@ class LockController(
         }
         // Mất kết nối khi đang chờ → huỷ lệnh (spec mục 9)
         if (!vehicle.connected) {
-            finish("Khoá không phản hồi", nowMs)
+            finish("Khoá không phản hồi", nowMs, LockEnd.LINK_LOST)
             return
         }
         // ECU3 trả đúng bộ đếm của lệnh này → đọc kết quả của CHÍNH lệnh này
         if (vehicle.number("LockCmdCounterEcho")?.toLong() == counter) {
             // Done và AlreadyInState: không báo gì, biểu tượng tự theo LockState (spec QĐ 3)
-            val msg = if (vehicle.text("LockCmdResult") == "Rejected") "Không mở được khi xe đang chạy" else null
-            finish(msg, nowMs)
+            when (vehicle.text("LockCmdResult")) {
+                "Rejected" -> finish("Không mở được khi xe đang chạy", nowMs, LockEnd.REJECTED)
+                "AlreadyInState" -> finish(null, nowMs, LockEnd.ALREADY_IN_STATE)
+                else -> finish(null, nowMs, LockEnd.DONE)
+            }
             return
         }
         // Quá 1,0 s chưa có echo khớp
-        if (nowMs - sentAtMs > timeoutMs) finish("Khoá không phản hồi", nowMs)
+        if (nowMs - sentAtMs > timeoutMs) finish("Khoá không phản hồi", nowMs, LockEnd.NO_RESPONSE)
     }
 
-    // Kết thúc lệnh đang chờ, hiện thông báo (nếu có)
-    private fun finish(message: String?, nowMs: Long) {
+    // Kết thúc lệnh đang chờ, hiện thông báo (nếu có) và ghi lại kết quả cho log hiệu năng
+    private fun finish(message: String?, nowMs: Long, end: LockEnd) {
         waitCounter = null
         messageAtMs = nowMs
         ui = LockUi(pending = false, message = message)
+        lastOutcome = LockOutcome(cmdSeq = cmdSeq, end = end, sentAtMs = sentAtMs, endAtMs = nowMs)
     }
 }

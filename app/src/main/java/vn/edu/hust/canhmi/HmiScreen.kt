@@ -1,133 +1,354 @@
 package vn.edu.hust.canhmi
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-// Ký hiệu hiển thị khi không có dữ liệu (null, "SNA" hoặc mất kết nối) — spec gói tin mục 5
-private const val NO_DATA = "—"
+// ===== Màn hình HMI (A4) =====
+// Chỉ VẼ theo DashUi (do DashMapper quyết định) và LockUi; không tự tính toán dữ liệu.
+// Bố cục ngang: hàng đèn báo │ [tốc độ] [hình xe + khoá + số] [vòng quay + pin] │ dải cảnh báo.
+// Các khối vẽ: ArcGauge, TellTaleIcon, rememberBlink (DashWidgets.kt), CarView (CarView.kt).
 
-// Màn hình HMI: khung 6 vùng (A1). Từ A3 các ô đọc dữ liệu thật từ HmiViewModel.
-// Màu nền chỉ để thấy bố cục; giao diện thật làm ở A4.
+// Nhãn số trên hai đồng hồ cung: hằng số, tạo một lần (không tạo list mới mỗi lần vẽ lại)
+private val SpeedLabels = listOf("0", "40", "80", "120", "160")
+private val SocLabels = listOf("0", "25", "50", "75", "100")
+
+// Nguyên tắc tối ưu Q6 (22/11): mỗi khối chỉ nhận ĐÚNG những giá trị nó dùng, không nhận cả DashUi.
+// Gói mới mỗi 50 ms thường chỉ đổi tốc độ/pin → Compose so tham số, khối nào không đổi thì bỏ qua
+// (giống chỉ sửa một dòng trên bảng điện tử thay vì sơn lại cả bảng).
+
+// Chữ số có độ rộng bằng nhau ("tabular"): số đổi liên tục mà chữ không bị giật ngang
+private val Tabular = TextStyle(fontFeatureSettings = "tnum")
+
 @Composable
 fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
-    // Chuyển StateFlow của ViewModel thành state của Compose — chỉ tầng UI làm việc này
-    val vehicle by vm.vehicle.collectAsState()
+    // Ba nguồn trạng thái từ ViewModel; đổi là Compose tự vẽ lại phần liên quan
+    val dash by vm.dash.collectAsState()
     val lockUi by vm.lockUi.collectAsState()
 
-    // Định dạng sẵn từng ô: có số thì in, không có thì in "—"
-    val speedText = vehicle.number("VehicleSpeed")?.let { "%.1f".format(it) } ?: NO_DATA
-    val gearText = vehicle.text("GearActual") ?: NO_DATA
-    val socText = vehicle.number("Soc_pct")?.let { "%.0f %%".format(it) } ?: NO_DATA
-    val linkText = if (vehicle.connected) "Đã kết nối gateway" else "Mất kết nối gateway"
+    // Ngày/đêm (F8): mặc định theo chế độ tối của điện thoại; người dùng bấm nút để đổi tay.
+    // rememberSaveable: giữ lựa chọn khi xoay màn hình / Activity tạo lại
+    val systemNight = isSystemInDarkTheme()
+    var nightOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val night = nightOverride ?: systemNight
+    val c = if (night) NightColors else DayColors
 
-    // Cột ngoài cùng chiếm cả màn hình, xếp 3 hàng từ trên xuống
-    Column(modifier = modifier.fillMaxSize()) {
+    // Nhịp nháy xi-nhan (1,5 Hz) tính MỘT lần ở đây rồi truyền xuống, để mũi tên trên hàng đèn báo
+    // và đèn xi-nhan trên hình xe luôn nháy cùng nhịp
+    val blinkLeft = rememberBlink(dash.turnLeft)
+    val blinkRight = rememberBlink(dash.turnRight)
 
-        // Hàng 1: đèn báo — tạm hiện trạng thái kết nối + thống kê gói (A3)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .background(if (vehicle.connected) Color.DarkGray else Color(0xFF8D6E00))
+    CompositionLocalProvider(LocalDash provides c) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                // Nền: quầng sáng ở giữa-trên, tối dần ra mép
+                .drawBehind {
+                    drawRect(
+                        Brush.radialGradient(
+                            colors = listOf(c.bgTop, c.bgBottom),
+                            center = Offset(size.width / 2f, size.height * 0.35f),
+                            radius = size.maxDimension * 0.65f
+                        )
+                    )
+                }
         ) {
-            Text(
-                text = "$linkText · seq ${vehicle.lastSeq} · mất gói ${vehicle.lostPackets} · gói hỏng ${vehicle.badPackets}",
-                color = Color.White
-            )
-        }
-
-        // Hàng 2: 4 ô — trong Column, weight chia theo chiều dọc: hàng này lấy hết phần còn lại
-        Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            // Ô Số (F3): số xe thực sự vào
-            Box(modifier = Modifier.weight(1f).fillMaxHeight().background(Color(0xFF455A64))) {
-                Text(text = "Số\n$gearText", color = Color.White, fontSize = 28.sp)
-            }
-            // Ô Tốc độ (F1): to nhất vì người lái nhìn nhiều nhất
-            Box(modifier = Modifier.weight(2f).fillMaxHeight().background(Color(0xFF1565C0))) {
-                Text(text = "$speedText km/h", color = Color.White, fontSize = 43.sp)
-            }
-            // Ô Hình xe: A4 sẽ vẽ hình xe; TẠM THỜI đặt bảng khoá cửa (F10) ở đây
-            Box(modifier = Modifier.weight(1.5f).fillMaxHeight().background(Color(0xFF2E7D32))) {
-                LockPanel(
-                    lockState = vehicle.text("LockState"),
-                    lockSource = vehicle.text("LockSource"),
-                    ui = lockUi,
-                    onPress = vm::requestLock
+            // Nội dung tránh vùng thanh trạng thái / thanh điều hướng / tai thỏ
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                TopBar(
+                    ready = dash.ready, lowBeam = dash.lowBeam, highBeam = dash.highBeam,
+                    doorOpen = dash.doors.anyOpen, lowBattery = dash.lowBattery, connected = dash.connected,
+                    blinkLeft = blinkLeft, blinkRight = blinkRight,
+                    night = night, onToggleNight = { nightOverride = !night }
                 )
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GlassCard(Modifier.weight(1f).fillMaxHeight()) { SpeedPanel(dash.speedText, dash.speedFraction) }
+                    GlassCard(Modifier.weight(1f).fillMaxHeight()) { CenterPanel(dash, blinkLeft, blinkRight, lockUi, vm::requestLock) }
+                    GlassCard(Modifier.weight(1f).fillMaxHeight()) {
+                        PowerPanel(dash.socText, dash.socFraction, dash.lowBattery, dash.voltageText, dash.rpmText)
+                    }
+                }
+                WarningStrip(connected = dash.connected)
             }
-            // Ô Pin (F4)
-            Box(modifier = Modifier.weight(1f).fillMaxHeight().background(Color(0xFF6A1B9A))) {
-                Text(text = "Pin\n$socText", color = Color.White, fontSize = 28.sp)
-            }
-        }
-
-        // Hàng 3: dải cảnh báo — cao cố định 56 dp (làm ở A5)
-        Box(modifier = Modifier.fillMaxWidth().height(56.dp).background(Color(0xFFB71C1C))) {
-            Text(text = "Dải cảnh báo", color = Color.White)
         }
     }
 }
 
-// Bảng khoá cửa TẠM (F10): trạng thái khoá + nút bấm + kết quả lệnh. A4 sẽ thay bằng biểu tượng trên hình xe.
+// Khối "kính": nền trong suốt nhẹ + viền sáng mảnh, bo góc (không làm nhoè nền — quyết định A4 #6)
 @Composable
-private fun LockPanel(lockState: String?, lockSource: String?, ui: LockUi, onPress: (Boolean) -> Unit) {
-    // Chữ trạng thái LUÔN theo LockState ECU3 báo về, không theo nút vừa bấm (spec 8.4)
-    val stateText = when (lockState) {
-        "Locked" -> "Đã khoá"
-        "Unlocked" -> "Đã mở khoá"
-        "Fault" -> "Lỗi khoá"
-        else -> NO_DATA
-    }
-    // Ai đổi trạng thái gần nhất (giúp thấy tầng 1: ECU3 tự khoá theo tốc độ)
-    val sourceText = when (lockSource) {
-        "App" -> "app"
-        "AutoSpeed" -> "tự khoá theo tốc độ"
-        "Ecu3Button" -> "nút trên xe"
-        else -> null
-    }
-    // Nút đổi chữ theo trạng thái thật: đang khoá → "Mở khoá", đang mở → "Khoá"; không rõ → không cho bấm
-    val canPress = lockState == "Locked" || lockState == "Unlocked"
-    val wantLocked = lockState == "Unlocked"
-    val buttonText = when (lockState) {
-        "Locked" -> "Mở khoá"
-        "Unlocked" -> "Khoá"
-        else -> NO_DATA
-    }
+private fun GlassCard(modifier: Modifier, content: @Composable () -> Unit) {
+    val c = LocalDash.current
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier.clip(shape).background(c.card).border(1.dp, c.cardEdge, shape),
+        contentAlignment = Alignment.Center
+    ) { content() }
+}
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+// Hàng đèn báo trên cùng (F5, F11): xi-nhan trái ở mép trái, xi-nhan phải ở mép phải,
+// giữa là READY, đèn cốt, đèn pha, cửa mở, pin yếu, trạng thái gateway; nút ngày/đêm ở góc phải.
+// Màu theo R121 Table 1: xanh lá = đang hoạt động, xanh dương = đèn pha, đỏ = cửa mở, hổ phách = pin yếu.
+@Composable
+private fun TopBar(
+    ready: Boolean, lowBeam: Boolean, highBeam: Boolean, doorOpen: Boolean, lowBattery: Boolean, connected: Boolean,
+    blinkLeft: Boolean, blinkRight: Boolean, night: Boolean, onToggleNight: () -> Unit
+) {
+    val c = LocalDash.current
+    Row(
+        modifier = Modifier.fillMaxWidth().height(40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(text = "Khoá cửa: $stateText", color = Color.White, fontSize = 28.sp)
-        if (sourceText != null) {
-            Text(text = "Nguồn: $sourceText", color = Color.White, fontSize = 18.sp)
+        TellTaleIcon(TellTale.TURN_LEFT, on = blinkLeft, color = c.green)
+        Spacer(Modifier.weight(1f))
+        // READY (F11): khung xanh lá khi xe sẵn sàng chạy; tắt thì mờ
+        Text(
+            text = "READY",
+            color = if (ready) c.green else c.faint,
+            fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .border(1.5.dp, if (ready) c.green else c.faint, RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp, vertical = 1.dp)
+        )
+        TellTaleIcon(TellTale.LOW_BEAM, on = lowBeam, color = c.green)
+        TellTaleIcon(TellTale.HIGH_BEAM, on = highBeam, color = c.blue)
+        TellTaleIcon(TellTale.DOOR_OPEN, on = doorOpen, color = c.red)
+        TellTaleIcon(TellTale.LOW_BATTERY, on = lowBattery, color = c.amber)
+        // Trạng thái kết nối gateway: chấm xanh = đang nhận gói; đỏ = mất kết nối
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(if (connected) c.green else c.red))
+            Spacer(Modifier.width(6.dp))
+            Text(if (connected) "Gateway" else "Mất kết nối", color = c.dim, fontSize = 14.sp)
         }
-        Button(onClick = { onPress(wantLocked) }, enabled = canPress) {
-            Text(text = buttonText, fontSize = 24.sp)
+        Spacer(Modifier.weight(1f))
+        // Nút đổi ngày/đêm
+        TextButton(onClick = onToggleNight) {
+            Text(if (night) "Ban ngày" else "Ban đêm", color = c.dim, fontSize = 14.sp)
         }
-        if (ui.pending) {
-            Text(text = "Đang xử lý…", color = Color.White, fontSize = 20.sp)
+        TellTaleIcon(TellTale.TURN_RIGHT, on = blinkRight, color = c.green)
+    }
+}
+
+// Ô trái: đồng hồ tốc độ (F1) — cung 0–160 km/h, số lớn ở giữa
+@Composable
+private fun SpeedPanel(speedText: String, speedFraction: Float?) {
+    val c = LocalDash.current
+    ArcGauge(
+        fraction = speedFraction,
+        color = c.speedArc,
+        strokeWidth = 14.dp,
+        labels = SpeedLabels,
+        modifier = Modifier.padding(14.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(speedText, color = c.text, fontSize = 64.sp, fontWeight = FontWeight.Bold, style = Tabular)
+            Text("km/h", color = c.dim, fontSize = 18.sp)
         }
-        ui.message?.let {
-            Text(text = it, color = Color(0xFFFFD54F), fontSize = 20.sp)
+    }
+}
+
+// Ô phải: đồng hồ PIN (F4) — cung = mức pin 0–100 %, xanh lá; pin yếu chuyển hổ phách.
+// Điện áp và vòng quay mô-tơ (F2) hiện dạng số phụ bên dưới: trên xe điện một cấp số, vòng quay
+// tỉ lệ với tốc độ nên ít giá trị cho người lái (quyết định A4, 21/11).
+@Composable
+private fun PowerPanel(socText: String, socFraction: Float?, lowBattery: Boolean, voltageText: String, rpmText: String) {
+    val c = LocalDash.current
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        ArcGauge(
+            fraction = socFraction,
+            color = if (lowBattery) c.amber else c.green,
+            strokeWidth = 12.dp,
+            labels = SocLabels,
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(socText, color = c.text, fontSize = 48.sp, fontWeight = FontWeight.Bold, style = Tabular)
+                Text("pin", color = c.dim, fontSize = 16.sp)
+            }
         }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Text(voltageText, color = c.dim, fontSize = 15.sp, style = Tabular)
+            Spacer(Modifier.weight(1f))
+            Text("$rpmText vòng/phút", color = c.dim, fontSize = 15.sp, style = Tabular)
+        }
+    }
+}
+
+// Ô giữa: hình xe sedan (F9) + hàng khoá cửa (F10) + số P R N D (F3)
+@Composable
+private fun CenterPanel(
+    dash: DashUi, blinkLeft: Boolean, blinkRight: Boolean,
+    lockUi: LockUi, onLockPress: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CarView(
+            bodyDataOk = dash.bodyDataOk, lowBeam = dash.lowBeam, highBeam = dash.highBeam,
+            braking = dash.braking, doors = dash.doors, lock = dash.lock,
+            blinkLeft = blinkLeft, blinkRight = blinkRight,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+        LockRow(dash.lock, dash.lockSourceText, lockUi, onLockPress)
+        Spacer(Modifier.height(8.dp))
+        GearRow(dash.gear)
+    }
+}
+
+// Hàng khoá cửa: chữ trạng thái LUÔN theo LockState ECU3 báo (spec 8.4) + nút đổi chữ theo trạng thái thật
+@Composable
+private fun LockRow(lock: LockShown, lockSourceText: String?, lockUi: LockUi, onLockPress: (Boolean) -> Unit) {
+    val c = LocalDash.current
+    val stateText = when (lock) {
+        LockShown.LOCKED -> "Đã khoá"
+        LockShown.UNLOCKED -> "Đã mở khoá"
+        LockShown.FAULT -> "Lỗi khoá"
+        LockShown.UNKNOWN -> NO_DATA
+    }
+    val canPress = lock == LockShown.LOCKED || lock == LockShown.UNLOCKED
+    val wantLocked = lock == LockShown.UNLOCKED
+    // Dòng phụ: đang xử lý / thông báo lỗi / ai đổi trạng thái gần nhất
+    val sub = when {
+        lockUi.pending -> "Đang xử lý…"
+        lockUi.message != null -> lockUi.message
+        else -> lockSourceText
+    }
+    // Hai dòng tách riêng: dòng trên = trạng thái + nút (nút luôn đủ chỗ, không bị chữ dài ép hẹp),
+    // dòng dưới = thông báo, luôn giữ chỗ một dòng để bố cục không nhảy khi thông báo hiện/tắt
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stateText, color = c.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            LockButton(lock, canPress) { onLockPress(wantLocked) }
+        }
+        Text(
+            text = sub ?: " ",
+            color = if (lockUi.message != null) c.amber else c.dim,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+// Nút khoá/mở khoá: chữ đổi theo trạng thái thật; không rõ trạng thái thì mờ, không bấm được
+@Composable
+private fun LockButton(lock: LockShown, canPress: Boolean, onClick: () -> Unit) {
+    val c = LocalDash.current
+    OutlinedButton(
+        onClick = onClick,
+        enabled = canPress,
+        border = BorderStroke(1.dp, if (canPress) c.blue else c.faint),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.text, disabledContentColor = c.faint)
+    ) {
+        Text(
+            when (lock) {
+                LockShown.LOCKED -> "Mở khoá"
+                LockShown.UNLOCKED -> "Khoá"
+                else -> NO_DATA
+            },
+            fontSize = 15.sp,
+            maxLines = 1,          // chữ trên nút không bao giờ xuống dòng
+            softWrap = false
+        )
+    }
+}
+
+// Hàng số P R N D: số đang vào sáng + gạch dưới; các số khác mờ; không có dữ liệu thì tất cả mờ
+@Composable
+private fun GearRow(gear: String?) {
+    val c = LocalDash.current
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        for (g in listOf("P", "R", "N", "D")) {
+            val on = g == gear
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(g, color = if (on) c.text else c.faint, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.width(18.dp).height(3.dp).background(if (on) c.blue else Color.Transparent))
+            }
+        }
+    }
+}
+
+// Dải cảnh báo dưới cùng. A5 sẽ hiện cảnh báo theo mức ECU1 gửi; tạm thời chỉ báo mất kết nối.
+@Composable
+private fun WarningStrip(connected: Boolean) {
+    val c = LocalDash.current
+    val shape = RoundedCornerShape(12.dp)
+    val lost = !connected
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .clip(shape)
+            .background(if (lost) c.amber.copy(alpha = 0.14f) else c.card)
+            .border(1.dp, if (lost) c.amber else c.cardEdge, shape)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            if (lost) "Mất kết nối gateway — số liệu trên màn hình không còn tin được" else "Không có cảnh báo",
+            color = if (lost) c.text else c.dim,
+            fontSize = 15.sp
+        )
     }
 }

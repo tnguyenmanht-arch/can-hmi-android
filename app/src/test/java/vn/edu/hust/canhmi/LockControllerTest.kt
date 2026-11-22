@@ -115,6 +115,42 @@ class LockControllerTest {
     }
 
     @Test
+    fun ket_qua_lenh_ghi_dung_cach_ket_thuc_va_thoi_gian() {   // dùng cho log hiệu năng Q9d
+        val c = LockController()
+        c.onPress(true, car(), 100)
+        c.onUpdate(car(echo = 1.0, result = "Done", lock = "Locked"), 145)
+        assertEquals(LockOutcome(cmdSeq = 1, end = LockEnd.DONE, sentAtMs = 100, endAtMs = 145), c.lastOutcome)
+
+        c.onPress(false, car(echo = 1.0, lock = "Locked"), 1000)          // cmd_seq 2
+        c.onUpdate(car(echo = 2.0, result = "Rejected", lock = "Locked"), 1030)
+        assertEquals(LockEnd.REJECTED, c.lastOutcome!!.end)
+        assertEquals(2L, c.lastOutcome!!.cmdSeq)
+    }
+
+    @Test
+    fun ket_qua_lenh_phan_biet_im_lang_mat_ket_noi_va_da_dung_trang_thai() {
+        val a = LockController()
+        a.onPress(true, car(), 0)
+        a.onUpdate(car(), 1001)
+        assertEquals(LockEnd.NO_RESPONSE, a.lastOutcome!!.end)
+
+        val b = LockController()
+        b.onPress(true, car(), 0)
+        b.onUpdate(car(connected = false), 300)
+        assertEquals(LockEnd.LINK_LOST, b.lastOutcome!!.end)
+
+        val d = LockController()
+        d.onPress(true, car(lock = "Locked"), 0)
+        d.onUpdate(car(echo = 1.0, result = "AlreadyInState", lock = "Locked"), 40)
+        assertEquals(LockEnd.ALREADY_IN_STATE, d.lastOutcome!!.end)
+
+        val e = LockController()
+        e.onPress(true, car(), 0)
+        e.onSendFailed(0)
+        assertEquals(LockEnd.SEND_FAILED, e.lastOutcome!!.end)
+    }
+
+    @Test
     fun thong_bao_tu_tat_sau_3s() {
         val c = LockController()
         c.onPress(false, car(lock = "Locked"), 0)

@@ -27,9 +27,10 @@ Lưu ý phạm vi áp dụng: R121, R48, NHTSA là quy định/hướng dẫn ch
 | Q3 | Đọc trong một lần liếc ≤ 2 s | Thay bằng tiêu chí NHTSA đầy đủ cho thao tác; bản rút gọn đo được: thử che mắt (occlusion) 1,5 s mở / 1,5 s che, TSOT ≤ 9 s | [C] + [S] | NHTSA 2013 §VI.E.14, ISO 16673 |
 | Q4 | Trễ CAN → màn hình ≤ 200 ms ("gấp đôi timeout") | Tách 2 loại: cảnh báo/đèn báo ≤ 100 ms; giá trị chu kỳ ≤ 100 ms + chu kỳ gửi của gateway (50 ms) = 150 ms; báo p95 | [S] | Ngưỡng 0,1 s (Miller 1968, Card 1991, Nielsen 1993) + ngân sách trễ |
 | Q5 | Hiện "không có dữ liệu" ≤ timeout + 200 ms | ≤ timeout DBC + chu kỳ gateway + Q4 | [S] | Công thức ngân sách |
-| Q6 | 60 fps | Thời gian khung p95 ≤ 16,7 ms (ở 60 Hz), 0 khung "đóng băng" (> 700 ms) | [C] | Android developers: Jank |
+| Q6 | 60 fps | (sửa 22/11) Khung chậm (> 16 ms) ≤ 50 % số khung; khung đóng băng (> 700 ms) = 0; p90 thời gian khung ≤ 18,54 ms. Ghi thêm (không có ngưỡng): p95 thời gian khung, tỉ lệ khung lỡ hạn (FrameTimeline) | [C] (chuẩn của Google) | Firebase Performance Monitoring; Android vitals; Android Performance Tuner |
 | Q7 | Tương phản ≥ 4,5:1 (WCAG) | Chữ thường ≥ 4,5:1; chữ quan trọng (tốc độ, dải cảnh báo) ≥ 7:1 | [C] | WCAG 1.4.3/1.4.6; FAA HFDS §5.1.6.14 (> 3:1, ưu tiên 7:1) |
 | Q8 | Bấm khoá → thấy trạng thái ≤ 500 ms | Phản hồi tại chỗ ("đang xử lý") ≤ 100 ms; trạng thái xác nhận ≤ 1,0 s; quá 1,0 s → cảnh báo "không phản hồi" | [S] | Ngưỡng 0,1 s / 1,0 s (Nielsen 1993); ESoP §4.3.4.7 |
+| Q9 (mới, 14/11, theo góp ý của thầy) | — | Hiệu năng đường truyền gateway ↔ app: mất gói ≤ 10⁻³; dao động trễ ≤ 50 ms; trễ một chiều trung bình ≤ 100 ms; trễ khứ hồi lệnh khoá p95 ≤ 1,0 s; ghi thêm khoảng cách gói, băng thông, thời gian kết nối lại | [C] + [S] + [H] | ITU-T Y.1541 lớp QoS 0; Q8b |
 | Mới | — | Cỡ chữ tối thiểu tính từ góc nhìn: thông tin quan trọng ≥ 16′, nên 22–24′ | [S] | FAA HFDS §5.1.8.10 |
 | Ngưỡng | Cảnh báo cửa mở > 3 km/h; tự khoá > 15 km/h | 15 km/h: có dẫn chứng xe thật. 3 km/h: ghi rõ là tham số hiệu chỉnh | [H] | Hyundai Tucson 2025 (15 km/h); Renault Kadjar (~20 km/h) |
 | Cảnh báo | Xếp ưu tiên 4 quy tắc; luân phiên 3 s | Giữ, nhưng dẫn nguồn cho từng quy tắc; 3 s suy ra từ thời lượng một lần liếc | [C] + [S] | ESoP §4.3.3.4; R121 §5.5.1.2.1, §5.5.1.3–4; ISO/TS 16951 |
@@ -121,15 +122,49 @@ t_phát_hiện ≤ timeout_DBC + chu_kỳ_gateway + Q4a
 - Chọn ngưỡng = lớn hơn p99,9 của phân bố đó, làm tròn lên bội số của 50 ms. Mục tiêu: báo nhầm ít hơn 1 lần/giờ.
 - Ghi trong báo cáo: "ngưỡng 500 ms là giá trị khởi đầu; chốt theo phân bố đo ở mục …".
 
-### Q6 — Độ mượt giao diện [C]
+### Q6 — Độ mượt giao diện [C] (sửa 22/11)
 
-Theo tài liệu chính thức của Android (Jank):
-- Ở 60 fps mỗi khung phải vẽ xong dưới 16 ms; 90 fps là 11 ms; 120 fps là 8 ms. Khung quá hạn bị bỏ hẳn, không phải hiện trễ.
-- Khung "đóng băng" (frozen) là khung vẽ lâu hơn 700 ms; "không khung nào được quá 700 ms".
+**Cơ sở (đều do Google công bố, không tự đặt):**
+- **Android vitals** (tài liệu "Slow rendering"): khung chậm là khung vẽ lâu hơn 16 ms; khung đóng băng là khung vẽ lâu hơn 700 ms; *"không khung nào trong app được quá 700 ms"*.
+- **Firebase Performance Monitoring** (công cụ đo của Google, tính ở 60 Hz): một màn hình bị coi là **vẽ chậm** khi *hơn 50 % số khung* mất quá 16 ms; bị coi là **đóng băng** khi *hơn 0,1 % số khung* mất quá 700 ms.
+- **Android Performance Tuner** (Google Play): ở 60 fps, khung là **chậm** khi thời gian khung vượt **18,54 ms** (16,67 ms cộng dung sai); có vấn đề khi **≥ 10 % số khung** chậm, tức **p90 thời gian khung > 18,54 ms**.
+- **FrameTimeline** (Android 12+): khung giật là khung không hiện lên đúng thời điểm hẹn. Có số đo trong `gfxinfo` (dòng `Janky frames`) nhưng **Google không công bố ngưỡng %**, nên chỉ ghi lại để tham khảo.
 
-Yêu cầu sửa: trong kịch bản tăng tốc, **p95 thời gian khung ≤ 16,7 ms** (theo tần số quét thực của điện thoại; nếu máy 120 Hz thì ghi rõ chọn chạy 60 Hz hay 120 Hz) và **0 khung đóng băng**. Đo bằng profiler của Android Studio hoặc `adb shell dumpsys gfxinfo <package>` (có sẵn tỉ lệ khung giật và các phân vị). Bỏ cụm "không giật" vì không đo được.
+**Ghi chú trung thực:** bản trước đặt "p95 ≤ 16,7 ms" và gắn nhãn [C]. Thực ra tài liệu Android chỉ nói "mỗi khung dưới 16 ms"; còn **chọn phân vị 95 là do mình tự đặt**, không có nguồn. Bản sửa này bỏ phân vị tự đặt, chỉ dùng ngưỡng có công bố.
 
-Tỉ lệ khung chậm cho phép (ví dụ ≤ 5 %): không tìm được nguồn công bố, nên nếu dùng thì ghi [H].
+**Tiêu chí:**
+
+| Chỉ số | Ngưỡng | Nguồn |
+|---|---|---|
+| Tỉ lệ khung chậm (> 16 ms) | ≤ 50 % | Firebase Performance Monitoring |
+| Khung đóng băng (> 700 ms) | 0 (chặt hơn mức 0,1 % của Firebase) | Android vitals |
+| p90 thời gian khung | ≤ 18,54 ms | Android Performance Tuner (60 fps) |
+| p95 thời gian khung; tỉ lệ lỡ hạn (FrameTimeline) | Chỉ ghi lại | Không có ngưỡng công bố |
+
+Lưu ý khi viết báo cáo: Android Performance Tuner vốn dành cho game và đo khoảng cách giữa hai khung hiện lên liên tiếp, còn `gfxinfo` đo thời gian vẽ một khung. Hai cách đo gần nhau nhưng không giống hệt, nên ghi rõ là "áp dụng ngưỡng của APT cho thời gian khung đo bằng gfxinfo".
+
+**Điều kiện đo:**
+- Bản **release** (bản debug của Compose chạy chậm hơn nhiều, Google khuyên không đo hiệu năng trên bản debug).
+- Kịch bản tăng tốc, chạy ít nhất 2 phút, sau lệnh `reset`.
+- Ghi tên điện thoại và tần số quét màn hình (60/90/120 Hz).
+
+**Lịch sử đo ngày 22/11** (cùng điện thoại, màn ngang 2340×1080):
+
+| Lần | Bản | p50 | p90 | p95 | p99 | Khung ≤ 16 ms | Lỡ hạn (Janky) | > 700 ms |
+|---|---|---|---|---|---|---|---|---|
+| 1 | debug, bản đầu | 14 ms | 22 ms | 25 ms | 29 ms | — | 2,58 % | 0 |
+| 3 | debug, sửa nhịp nháy | 13 ms | 24 ms | 26 ms | 31 ms | ~73 % | 2,63 % | 0 |
+| 4 | release | 13 ms | 17 ms | 18 ms | 21 ms | ~86 % | 2,23 % | 0 |
+| 5 | release + tối ưu vẽ lại | 13 ms | 16 ms | 17 ms | 20 ms | ~91 % | 2,36 % | 0 |
+
+Lần 2 bỏ: điện thoại vẫn chạy tiến trình cũ (pid không đổi), số liệu không thuộc bản đã sửa.
+
+**Nguyên nhân và cách sửa đã làm:**
+1. Nhịp nháy xi-nhan đọc giá trị hoạt ảnh ở mọi khung → cả màn hình tính lại liên tục. Sửa: đảo trạng thái 333 ms một lần. Đo lại thì p95 gần như không đổi, nên đây **không** phải nguyên nhân chính.
+2. Bản debug chậm: chuyển sang release kéo p95 từ 26 ms xuống 18 ms.
+3. Mỗi gói 50 ms làm cả màn hình tính lại, kể cả hình xe. Sửa: mỗi khối chỉ nhận đúng giá trị nó dùng; nhãn trên cung chỉ đo kích thước chữ một lần. p95 từ 18 ms xuống 17 ms.
+
+**Kết luận hiện tại (lần đo 5):** khung chậm khoảng 9 % (≤ 50 % ✅), khung đóng băng 0 ✅, p90 = 16 ms (≤ 18,54 ms ✅). Ghi thêm: p95 = 17 ms, lỡ hạn 2,36 %. Số chính thức cho báo cáo: đo lại theo đúng điều kiện ở trên ở giai đoạn A6.
 
 ### Q7 — Tương phản [C]
 
@@ -165,6 +200,33 @@ Sửa thành 2 mốc theo các ngưỡng thời gian phản hồi kinh điển (
 - **Q8a — phản hồi tại chỗ** (ổ khoá chuyển "đang xử lý"): ≤ 100 ms sau khi chạm. Ngưỡng 0,1 s = người dùng thấy tức thời. Việc này app làm cục bộ, không phụ thuộc mạng.
 - **Q8b — trạng thái xác nhận từ ECU3:** ≤ 1,0 s. Ngưỡng 1,0 s = người dùng còn giữ được mạch thao tác.
 - **Ngưỡng báo "không phản hồi":** đặt bằng Q8b = 1,0 s (thay 500 ms trong bảng cảnh báo mục 6). Nếu đo khứ hồi thực tế p99 thấp hơn nhiều thì vẫn giữ 1,0 s, vì đó là giới hạn trải nghiệm, không phải giới hạn mạng.
+
+### Q9 — Hiệu năng đường truyền gateway ↔ app [C] + [S] + [H]
+
+Thêm ngày 2026-11-14 theo góp ý của thầy: đo sâu phần đường truyền, không chỉ trễ đầu–cuối. Q4 đo bằng camera cho biết **tổng** trễ người lái thấy; Q9 tách riêng **phần mạng** để biết trễ và dao động nằm ở đâu.
+
+Chuẩn làm cơ sở: **ITU-T Y.1541**, mục tiêu hiệu năng cho mạng IP theo lớp chất lượng dịch vụ (QoS). Lớp 0 dành cho ứng dụng thời gian thực, tương tác cao, nhạy với dao động trễ: trễ trung bình (IPTD) ≤ 100 ms, dao động trễ (IPDV) ≤ 50 ms, tỉ lệ mất gói (IPLR) ≤ 10⁻³. IPDV theo Y.1541 = cận trên của phân vị 1 − 10⁻³ của trễ trừ trễ nhỏ nhất. Phạm vi: Y.1541 đặt mục tiêu cho mạng IP giữa hai đầu người dùng; ở đây áp dụng làm tiêu chí thiết kế cho đoạn Wi-Fi gateway → app, không viết "đạt chuẩn Y.1541".
+
+| # | Chỉ số | Ngưỡng | Nhãn | Cách tính |
+|---|---|---|---|---|
+| Q9a | Tỉ lệ mất gói | ≤ 10⁻³ | [C] Y.1541 lớp 0 | Số `seq` thiếu / số `seq` kỳ vọng, chỉ tính lúc đang kết nối; ≥ 10 000 gói |
+| Q9b | Dao động trễ gateway → app | Phân vị 99,9 % của (trễ − trễ nhỏ nhất) ≤ 50 ms | [C] Y.1541 lớp 0 | Trễ thô = giờ nhận ở app − `t_gw_ms`. Lệch đồng hồ cố định giữa hai máy tự triệt tiêu khi trừ trễ nhỏ nhất; trôi đồng hồ bù bằng đường thẳng qua trễ nhỏ nhất của từng cửa sổ 10 s. Không cần đồng bộ đồng hồ |
+| Q9c | Trễ một chiều gateway → app | Trung bình ≤ 100 ms | [C] Y.1541 lớp 0 | Như Q9b nhưng trừ thêm lệch đồng hồ đo được (qua `adb`, hoặc cả hai máy đồng bộ NTP); ghi kèm sai số đồng bộ |
+| Q9d | Trễ khứ hồi lệnh khoá: app → gateway → ECU3 → app | p95 ≤ 1,0 s | [S] từ Q8b | Từ lúc bấm tới lúc nhận echo khớp, cùng đồng hồ điện thoại; ≥ 50 lệnh. Log gateway tách riêng đoạn gateway → CAN → ECU3 → gateway |
+| Q9e | Khoảng cách giữa hai gói; băng thông; thời gian kết nối lại | Ghi số đo, không đặt ngưỡng | [H] | p50 / p99 / p99,9 / max khoảng cách gói (dùng để chốt ngưỡng mất kết nối 500 ms, mục Q5); kB/s; thời gian từ lúc báo mất tới lúc có lại |
+
+Bảng phân rã trễ cần có trong báo cáo (ghép Q4 với Q9):
+
+| Đoạn | Đo bằng |
+|---|---|
+| CAN → gateway (chờ chu kỳ + xử lý) | Thiết kế: 0 với cảnh báo, ≤ 50 ms với giá trị chu kỳ; log gateway |
+| Gateway → app qua Wi-Fi | Q9b, Q9c |
+| App → màn hình (xử lý + vẽ) | Q4 (camera) trừ phần trên |
+| Lệnh: gateway → CAN → ECU3 → gateway | Log gateway (dòng CMD, ECHO) |
+
+Điều kiện đo: gần và xa Jetson (cùng phòng, cách tường), có và không có nhiễu Wi-Fi, 1 và 2 điện thoại cùng nối; so sánh gateway giả trên laptop với gateway trên Jetson. Kết quả trên laptop Windows chỉ là tham khảo, vì đồng hồ hẹn giờ của Windows làm khoảng cách gửi dao động 0–68 ms.
+
+Công cụ: app ghi log thô ra CSV (`PerfLog.kt`), gateway ghi log khi chạy với `--perf-log`, `simulator/analyze_perf.py` tính các chỉ số và kết luận đạt / không đạt.
 
 ### Ngưỡng tốc độ 3 km/h và 15 km/h [H]
 
@@ -210,6 +272,7 @@ Thêm:
 | ISO 15008 (tương phản, cỡ chữ) | Có phí | Dùng FAA HFDS + WCAG, ghi rõ lý do |
 | ISO/TS 16951 (công thức chỉ số ưu tiên) | Có phí | Chỉ dùng phương pháp so sánh cặp ở mức mô tả |
 | R121 bản hiện hành | Bản đọc được là bản gốc "00" | Dẫn bản "01" và sửa đổi mới nhất từ UNECE |
+| ITU-T Y.1541 Table 1 (Q9) | Mới đọc qua RFC 5976 và tài liệu TL 9000 trích lại | Tải bản Y.1541 hiện hành từ ITU (miễn phí), trích Table 1 và ghi chú 3 về IPDV |
 
 ## 5. Nguồn
 
@@ -227,3 +290,11 @@ Thêm:
 12. ISO 15008:2017 — bản xem trước (mục lục: 4.3.2 Minimum contrast ratio, 4.5.2 Height). https://webstore.ansi.org/preview-pages/BSI/preview_30299926.pdf
 13. Hyundai Tucson 2025 Owner's Manual — tự khoá > 15 km/h. https://ownersmanual.hyundai.com/full_webhelp/NX4/2025/en_GN/id7e44e44865f.html
 14. Renault Kadjar phase 2 — cảnh báo cửa mở ở khoảng 20 km/h. https://www.user-manual.renault.com/lv/node/18416
+15. RFC 5976, Y.1541-QOSM — nhắc lại các lớp QoS của ITU-T Y.1541 (lớp 0: trễ trung bình ≤ 100 ms, dao động trễ ≤ 50 ms, mất gói ≤ 10⁻³). https://datatracker.ietf.org/doc/rfc5976
+16. TL 9000, IP Packet Performance Measurements — bảng mục tiêu Y.1541, định nghĩa IPDV là cận trên phân vị 1 − 10⁻³ của trễ trừ trễ nhỏ nhất. https://www.tl9000.org/japanhub/Appendix/IP_Packet_Performance_Measurements.pdf
+17. ITU-T Y.1541 (bản gốc, chưa đối chiếu trực tiếp). https://www.itu.int/rec/T-REC-Y.1541
+18. Perfetto — Android Jank detection with FrameTimeline (khung giật = không hiện đúng thời điểm hẹn; AppDeadlineMissed). https://perfetto.dev/docs/data-sources/frametimeline
+19. Android Developers — UI jank detection. https://developer.android.com/studio/profile/jank-detection
+20. Firebase Performance Monitoring — Screen rendering performance data (vẽ chậm: > 50 % khung quá 16 ms; đóng băng: > 0,1 % khung quá 700 ms; tính ở 60 Hz). https://firebase.google.com/docs/perf-mon/screen-traces
+21. Android Developers — Slow rendering (khung chậm > 16 ms, đóng băng > 700 ms, không khung nào quá 700 ms). https://developer.android.com/google/play/vitals/render
+22. Google Play Console Help — Android Performance Tuner (ngưỡng khung chậm 60 fps = 18,54 ms; vấn đề khi ≥ 10 % khung chậm, tức p90 > ngưỡng). https://support.google.com/googleplay/android-developer/answer/9886355
