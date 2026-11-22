@@ -34,7 +34,7 @@ fun nextSpeed(current: Float, throttle: Boolean, braking: Boolean): Float {
     return (current + delta).coerceIn(0f, MAX_SPEED)
 }
 
-// Chu kỳ kiểm lệnh khoá đang chờ (hết giờ 1,0 s)
+// Chu kỳ tick: kiểm lệnh khoá đang chờ (hết giờ 1,0 s) và đếm giờ luân phiên dải cảnh báo (3 s)
 private const val LOCK_CHECK_PERIOD_MS = 50L
 
 // ===== ViewModel của màn hình HMI =====
@@ -73,6 +73,12 @@ class HmiViewModel(app: Application) : AndroidViewModel(app) {
     private val _lockUi = MutableStateFlow(LockUi())
     val lockUi: StateFlow<LockUi> = _lockUi.asStateFlow()
 
+    // Dải cảnh báo (A5): warningsOf chọn cảnh báo đang bật, WarningRotator chọn MỘT cái để hiện.
+    // StateFlow chỉ phát khi StripUi thật sự đổi → tick 50 ms không làm màn hình vẽ lại thừa.
+    private val rotator = WarningRotator()
+    private val _strip = MutableStateFlow(StripUi())
+    val strip: StateFlow<StripUi> = _strip.asStateFlow()
+
     init {
         // In đường dẫn file log ra Logcat (lọc tag "PerfLog") để biết lấy file ở đâu
         perf.file?.let { Log.i("PerfLog", "Ghi log hiệu năng: ${it.absolutePath}") }
@@ -84,7 +90,8 @@ class HmiViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repository.state.collect { updateLock(it) }
         }
-        // Vòng 2: mỗi 50 ms kiểm hết giờ 1,0 s — cần vòng riêng vì không có gói mới thì vòng 1 không chạy
+        // Vòng 2: mỗi 50 ms kiểm hết giờ 1,0 s và đếm giờ luân phiên 3 s —
+        // cần vòng riêng vì không có gói mới thì vòng 1 không chạy
         viewModelScope.launch {
             while (isActive) {
                 delay(LOCK_CHECK_PERIOD_MS)
@@ -104,9 +111,10 @@ class HmiViewModel(app: Application) : AndroidViewModel(app) {
         }
         logLockOutcome()
         _lockUi.value = lock.ui
+        updateStrip(repository.state.value, now)
     }
 
-    // Đưa trạng thái xe mới cho LockController rồi cập nhật trạng thái nút cho UI
+    // Đưa trạng thái xe mới cho LockController rồi cập nhật trạng thái nút + dải cảnh báo cho UI
     private fun updateLock(v: VehicleState) {
         val now = nowMs()
         // Kết nối vừa đổi trạng thái → ghi LINK_UP / LINK_DOWN (đo thời gian kết nối lại, Q9e)
@@ -117,6 +125,12 @@ class HmiViewModel(app: Application) : AndroidViewModel(app) {
         lock.onUpdate(v, now)
         logLockOutcome()
         _lockUi.value = lock.ui
+        updateStrip(v, now)
+    }
+
+    // Tính lại dải cảnh báo. Gọi SAU khi LockController cập nhật, để cảnh báo "khoá lỗi" dùng thông báo mới nhất
+    private fun updateStrip(v: VehicleState, now: Long) {
+        _strip.value = rotator.onUpdate(warningsOf(v, lock.ui), now)
     }
 
     // Có lệnh khoá vừa kết thúc mà chưa ghi → ghi một dòng LOCK_END (đo trễ khứ hồi, Q9d)

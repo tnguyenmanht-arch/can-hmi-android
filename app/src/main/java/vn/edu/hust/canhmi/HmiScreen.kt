@@ -68,6 +68,7 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
     // Ba nguồn trạng thái từ ViewModel; đổi là Compose tự vẽ lại phần liên quan
     val dash by vm.dash.collectAsState()
     val lockUi by vm.lockUi.collectAsState()
+    val strip by vm.strip.collectAsState()
 
     // Ngày/đêm (F8): mặc định theo chế độ tối của điện thoại; người dùng bấm nút để đổi tay.
     // rememberSaveable: giữ lựa chọn khi xoay màn hình / Activity tạo lại
@@ -119,7 +120,7 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
                         PowerPanel(dash.socText, dash.socFraction, dash.lowBattery, dash.voltageText, dash.rpmText)
                     }
                 }
-                WarningStrip(connected = dash.connected)
+                WarningStrip(strip)
             }
         }
     }
@@ -329,26 +330,39 @@ private fun GearRow(gear: String?) {
     }
 }
 
-// Dải cảnh báo dưới cùng. A5 sẽ hiện cảnh báo theo mức ECU1 gửi; tạm thời chỉ báo mất kết nối.
+// Dải cảnh báo dưới cùng (A5, F6): chỉ VẼ theo StripUi; chọn cái nào, luân phiên ra sao do WarningRotator quyết định.
+// Đỏ = cửa mở khi xe chạy (theo DoorWarnLevel của ECU1); hổ phách = các cảnh báo khác; không có thì nền thường, chữ mờ.
+// Góc phải: "1/2" khi luân phiên vàng, "+2" khi đỏ đang che các vàng khác (người lái biết còn cảnh báo).
 @Composable
-private fun WarningStrip(connected: Boolean) {
+private fun WarningStrip(strip: StripUi) {
     val c = LocalDash.current
     val shape = RoundedCornerShape(12.dp)
-    val lost = !connected
-    Box(
+    val accent = when (strip.level) {
+        WarnLevel.RED -> c.red
+        WarnLevel.AMBER -> c.amber
+        null -> null
+    }
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(36.dp)
             .clip(shape)
-            .background(if (lost) c.amber.copy(alpha = 0.14f) else c.card)
-            .border(1.dp, if (lost) c.amber else c.cardEdge, shape)
+            .background(accent?.copy(alpha = 0.16f) ?: c.card)
+            .border(if (strip.level == WarnLevel.RED) 1.5.dp else 1.dp, accent ?: c.cardEdge, shape)
             .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.CenterStart
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            if (lost) "Mất kết nối gateway — số liệu trên màn hình không còn tin được" else "Không có cảnh báo",
-            color = if (lost) c.text else c.dim,
-            fontSize = 15.sp
+            text = strip.text ?: "Không có cảnh báo",
+            color = if (accent != null) c.text else c.dim,
+            fontSize = 15.sp,
+            fontWeight = if (strip.level == WarnLevel.RED) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
+        strip.counter?.let {
+            Text(it, color = c.dim, fontSize = 14.sp, style = Tabular, modifier = Modifier.padding(start = 12.dp))
+        }
     }
 }
