@@ -152,12 +152,12 @@ Lưu ý khi viết báo cáo: Android Performance Tuner vốn dành cho game và
 
 | Lần | Bản | p50 | p90 | p95 | p99 | Khung ≤ 16 ms | Lỡ hạn (Janky) | > 700 ms |
 |---|---|---|---|---|---|---|---|---|
-| 1 | debug, bản đầu | 14 ms | 22 ms | 25 ms | 29 ms | — | 2,58 % | 0 |
+| 1 | debug, bản đầu | 14 ms | 22 ms | 25 ms | 29 ms | ~66 % | 3,00 % | 0 |
 | 3 | debug, sửa nhịp nháy | 13 ms | 24 ms | 26 ms | 31 ms | ~73 % | 2,63 % | 0 |
 | 4 | release | 13 ms | 17 ms | 18 ms | 21 ms | ~86 % | 2,23 % | 0 |
 | 5 | release + tối ưu vẽ lại | 13 ms | 16 ms | 17 ms | 20 ms | ~91 % | 2,36 % | 0 |
 
-Lần 2 bỏ: điện thoại vẫn chạy tiến trình cũ (pid không đổi), số liệu không thuộc bản đã sửa.
+Lần 2 bỏ: điện thoại vẫn chạy tiến trình cũ (pid không đổi), số liệu không thuộc bản đã sửa. File gốc từng lần đo: `docs/do-kiem/q6-2026-11-22/`.
 
 **Nguyên nhân và cách sửa đã làm:**
 1. Nhịp nháy xi-nhan đọc giá trị hoạt ảnh ở mọi khung → cả màn hình tính lại liên tục. Sửa: đảo trạng thái 333 ms một lần. Đo lại thì p95 gần như không đổi, nên đây **không** phải nguyên nhân chính.
