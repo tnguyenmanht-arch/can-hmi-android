@@ -189,9 +189,10 @@ Do bước timer của Windows, khoảng cách giữa hai gói WebSocket dao đ�
 Chép `gateway.py`, `dbc_util.py`, `timing.py`, `dbc/vehicle.dbc`, `requirements.txt`. Gateway không cần các file ECU giả.
 ```bash
 sudo ip link set can0 up type can bitrate 500000
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3 -m venv .venv && .venv/bin/pip install -r requirements-jetson.txt
 .venv/bin/python gateway.py --interface socketcan --channel can0
 ```
+Trên Jetson dùng `requirements-jetson.txt`, không dùng `requirements.txt`: JetPack có Python 3.10.12, `websockets` 17.x cần Python mới hơn nên file này ghim `websockets==16.1.1` (các gói khác giữ nguyên; đã chạy với bus CAN thật 2026-12-08).
 (`scenarios.py` chỉ chạy được với bus ảo. Bus `virtual` của python-can chỉ nối các Bus trong cùng một tiến trình, nên trên laptop gateway phải chạy chung tiến trình với ECU giả.)
 
 ## 10. VcuStatus 0x110 (DBC 1.0) và các chỗ TẠM
