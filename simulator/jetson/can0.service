@@ -1,0 +1,13 @@
+[Unit]
+Description=Bat can0 500 kbit/s cho mang ECU
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/sbin/modprobe -a can can_raw mttcan
+ExecStartPre=-/usr/sbin/ip link set can0 down
+ExecStart=/usr/sbin/ip link set can0 type can bitrate 500000 berr-reporting on
+ExecStart=/usr/sbin/ip link set can0 up
+
+[Install]
+WantedBy=multi-user.target

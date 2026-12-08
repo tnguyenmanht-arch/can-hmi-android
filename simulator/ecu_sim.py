@@ -333,6 +333,6 @@ class Ecu1Vcu(SimEcu):
                     "GearActual": self.gear_actual}
         if name == "Battery":
             soc = round(self.soc_pct * 2) / 2
-            volt = round(340.0 + 0.6 * self.soc_pct, 1)  # 340–400 V theo SOC
+            volt = round(350.0 + 0.5 * self.soc_pct, 1)  # 350–400 V theo SOC, khớp ECU1 (spec ĐAKS, quyết định 08/12)
             return {"Soc_pct": soc, "BattVoltage": volt, "LowBattWarn": int(self.soc_pct < self.LOW_BATT_PCT)}
         raise KeyError(name)

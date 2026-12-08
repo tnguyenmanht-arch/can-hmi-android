@@ -153,7 +153,7 @@ Lưu ý khi viết báo cáo: Android Performance Tuner vốn dành cho game và
 | Lần | Bản | p50 | p90 | p95 | p99 | Khung ≤ 16 ms | Lỡ hạn (Janky) | > 700 ms |
 |---|---|---|---|---|---|---|---|---|
 | 1 | debug, bản đầu | 14 ms | 22 ms | 25 ms | 29 ms | ~66 % | 3,00 % | 0 |
-| 3 | debug, sửa nhịp nháy | 13 ms | 24 ms | 26 ms | 31 ms | ~73 % | 2,63 % | 0 |
+| 3 | debug, sửa nhịp nháy | 13 ms | 24 ms | 26 ms | 31 ms | ~65 % | 2,63 % | 0 |
 | 4 | release | 13 ms | 17 ms | 18 ms | 21 ms | ~86 % | 2,23 % | 0 |
 | 5 | release + tối ưu vẽ lại | 13 ms | 16 ms | 17 ms | 20 ms | ~91 % | 2,36 % | 0 |
 

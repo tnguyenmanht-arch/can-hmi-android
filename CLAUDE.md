@@ -134,7 +134,7 @@ Giao diện thiết kế cho **màn hình nằm ngang**, co giãn theo kích th�
 ## 6. Môi trường
 
 - Windows, PowerShell, Android Studio.
-- Thư mục: `C:\Users\admin\AndroidStudioProjects\can-hmi-android`. Tên project Gradle: `CanHmi`.
+- Thư mục: `D:\AndroidStudioProjects\can-hmi-android` (chuyển sang ổ D khi cài lại Windows, 12/2026). Tên project Gradle: `CanHmi`. Remote: GitHub `tnguyenmanht-arch/can-hmi-android` (private).
 - Package / applicationId: `vn.edu.hust.canhmi`. minSdk 26, targetSdk 36, compileSdk `release(37)`, Kotlin DSL + version catalog (`gradle/libs.versions.toml`).
 - Phiên bản do mẫu Android Studio sinh ra (as of 2026-10-23): Gradle wrapper 9.3.1, AGP 9.1.1 (Kotlin tích hợp sẵn trong AGP, nên không có plugin `kotlin-android`), plugin Kotlin Compose 2.2.10, JDK toolchain 21, Compose BOM 2024.09.00, core-ktx 1.19.0, activity-compose 1.13.0, lifecycle 2.11.0.
 - Lưu ý: Compose BOM 2024.09.00 cũ hơn nhiều so với các thư viện khác. Chưa đổi; nếu gặp lỗi liên quan Compose thì báo Thắng trước khi nâng.
@@ -169,7 +169,7 @@ Hiện có trong `references/`:
 7. Không đổi định dạng gói tin ở mục 4 mà không tăng `version` và báo Thắng, vì phía Jetson (ĐAKS) dùng chung.
 8. Mỗi lần làm xong phải báo cáo: đã chạy lệnh gì, kết quả, file nào đổi, việc gì còn dở. Thắng gửi báo cáo này cho Claude app review.
 
-## 9. Trạng thái (cập nhật 2026-11-22)
+## 9. Trạng thái (cập nhật 2026-12-08)
 
 - Lộ trình A0–A7: `docs/lo-trinh-dacn.md`. Cơ sở thông số Q1–Q9: `docs/dacn-co-so-thong-so.md`. Spec gói tin: `docs/spec-goi-tin.md`.
 - A0 xong 2026-10-23 (Android Studio, compileSdk 37, chạy trên Samsung SM-A576B).
@@ -181,6 +181,7 @@ Hiện có trong `references/`:
 - A4 XONG 2026-11-22: giao diện HMI ngang (Claude viết, Thắng chạy thử đủ kịch bản). `DashMapper.kt` (hàm thuần `VehicleState` → `DashUi`) + `DashMapperTest.kt` (12 test; tổng **45 unit test xanh**), `DashTheme.kt` (màu ngày/đêm theo R121, tương phản ≥ 4,5:1), `DashWidgets.kt` (đồng hồ cung, đèn báo vẽ tay, nhịp nháy 1,5 Hz bằng `LaunchedEffect`), `CarView.kt` (sedan tự vẽ: cửa mở, đèn cốt/pha, phanh, xi-nhan, khoá), `HmiScreen.kt` (hàng đèn báo, tốc độ, xe + khoá + P R N D, pin, dải cảnh báo tạm chỉ báo mất kết nối), `MainActivity.kt` (edge-to-edge). Quyết định: ô phải là cung PIN; vòng quay mô-tơ (F2) và điện áp là số phụ, vì xe điện một cấp số nên vòng quay tỉ lệ với tốc độ. Không mô phỏng thiết kế xe của hãng thật (sở hữu trí tuệ). Giả lập: kịch bản `nhieu_canh_bao` thêm đoạn xi-nhan phải + đèn pha + mở DoorRR.
 - Q6 đo 2026-11-22 bằng `dumpsys gfxinfo` (chi tiết trong `docs/dacn-co-so-thong-so.md`): bản release + tối ưu vẽ lại (mỗi khối chỉ nhận đúng giá trị nó dùng) → khung chậm ~9 %, p90 16 ms, p95 17 ms, 0 khung > 700 ms → đạt Q6 mới. `app/build.gradle.kts` có thêm dòng `signingConfig = signingConfigs.getByName("debug")` trong `release` để cài bản release lên máy đo (Thắng đồng ý). Làm tính năng thì để Build Variant = debug.
 - A5 XONG 2026-11-22 (phần cảnh báo; phần khoá xong 13/11): `Warnings.kt` — `warningsOf` (hàm thuần: trạng thái xe + `LockUi` → cảnh báo đang bật) + `WarningRotator` (máy trạng thái 4 quy tắc: đỏ thắng vàng; đỏ ngắt ngay; vàng luân phiên 3 s kèm "k/N", vàng mới vào lượt kế chứ không ngắt; hết điều kiện rời dải ngay; đỏ tắt thì hiện lại vàng bị che, đếm lại 3 s) + `WarningsTest.kt` (16 test; tổng **61 unit test xanh**). `HmiViewModel` có `strip: StateFlow<StripUi>` (tính lại khi có gói và mỗi tick 50 ms); `HmiScreen.WarningStrip` chỉ vẽ. Quyết định A5 (Thắng chốt 22/11): chỉ "cửa mở khi xe chạy" (`DoorWarnLevel` = `Warning`) là đỏ; "mất kết nối gateway" là vàng; app không phát âm báo (âm thanh là việc của buzzer ECU1); lỗi khoá hiện cả dưới nút khoá lẫn trên dải; khi đỏ che vàng thì góc phải ghi "+N" (giữ, vì các vàng bị che vẫn thấy ở đèn báo / ô "—" / dòng dưới nút khoá). Unit test chỉ chạy được ở Build Variant debug (AGP 9 không tạo `testReleaseUnitTest`).
+- **Mốc 2026-12-08: app chạy với bus CAN thật.** Gateway `simulator/gateway.py` chạy trên Jetson Orin Nano (`192.168.1.5`, `can0` mttcan 500 kbit/s; Python 3.10.12, cài bằng `simulator/requirements-jetson.txt` vì websockets 17.x không cài được trên 3.10 → ghim 16.1.1). Trên bus: ECU2 Pedal và ECU3 Body (bản PCB) của ĐAKS; ECU1 chưa chạy. Gateway ~20 gói/s, không mất gói, giá trị khớp `candump`. App nối qua Wi-Fi nhà: `GATEWAY_URL` = `ws://192.168.1.5:8765` và thêm IP này vào `network_security_config.xml` — **cấu hình test, nằm trên nhánh `test/real-bus`, chưa vào main**. Thắng kiểm theo kịch bản: xi-nhan, cửa, đèn pha, phanh, nút khoá ECU3 và lệnh khoá từ app đều đúng; app báo mất tín hiệu ECU1 (đúng thiết kế).
 - Tiếp theo: A6 đo kiểm (Q1–Q9, T1–T10; T7, T10 cần board ĐAKS).
 - Trạng thái ĐAKS được Thắng cập nhật vào chat Claude app của ĐACN để hai bên khớp nhau. Buổi báo cáo tiến độ với thầy ngày 5/11/2026 đã qua.
 - CLAUDE.md đã nhiều lần bị trả về bản cũ. Nguyên nhân đã xác định 2026-11-21: Android Studio đang mở file sẽ lưu đè bằng bản cũ trong bộ nhớ. Quy tắc: trước khi Claude ghi file thì Thắng đóng tab file đó, hoặc sau khi ghi thì dùng **File → Reload All from Disk**. Trước khi làm việc: `git diff CLAUDE.md`; nếu thấy mất các mục trên thì báo Thắng.

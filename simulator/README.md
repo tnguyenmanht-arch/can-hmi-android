@@ -142,7 +142,7 @@ Gateway → app, theo CLAUDE.md mục 4, `version` 1. Ba gói dưới đây lấ
             "IgnitionOn":1,"ReadyState":1,"PedalLost":0,"BodyLost":0,"DoorWarnLevel":"Reminder",
             "DoorFL":1,"DoorFR":0,"DoorRL":0,"DoorRR":0,"TurnLeft":0,"TurnRight":0,"Headlight":"Off",
             "LockState":"Unlocked","LockSource":"SNA","LockCmdCounterEcho":"SNA","LockCmdResult":"SNA",
-            "Soc_pct":80.0,"BattVoltage":388.0,"LowBattWarn":0},
+            "Soc_pct":80.0,"BattVoltage":390.0,"LowBattWarn":0},
  "ecu":{"ECU1_VCU":"ok","ECU2_Pedal":"ok","ECU3_Body":"ok"}}
 ```
 Chạy 15 km/h, cửa mở (`Warning`; cùng gói này ECU3 vừa tự khoá):
@@ -152,7 +152,7 @@ Chạy 15 km/h, cửa mở (`Warning`; cùng gói này ECU3 vừa tự khoá):
             "IgnitionOn":1,"ReadyState":1,"PedalLost":0,"BodyLost":0,"DoorWarnLevel":"Warning",
             "DoorFL":1,"DoorFR":0,"DoorRL":0,"DoorRR":0,"TurnLeft":0,"TurnRight":0,"Headlight":"Off",
             "LockState":"Locked","LockSource":"AutoSpeed","LockCmdCounterEcho":"SNA","LockCmdResult":"SNA",
-            "Soc_pct":80.0,"BattVoltage":388.0,"LowBattWarn":0},
+            "Soc_pct":80.0,"BattVoltage":390.0,"LowBattWarn":0},
  "ecu":{"ECU1_VCU":"ok","ECU2_Pedal":"ok","ECU3_Body":"ok"}}
 ```
 Mất ECU3 (gateway: tín hiệu ECU3 = `null`; VCU: `BodyLost` = 1, `DoorWarnLevel` = `Unknown`):
@@ -162,7 +162,7 @@ Mất ECU3 (gateway: tín hiệu ECU3 = `null`; VCU: `BodyLost` = 1, `DoorWarnLe
             "IgnitionOn":1,"ReadyState":1,"PedalLost":0,"BodyLost":1,"DoorWarnLevel":"Unknown",
             "DoorFL":null,"DoorFR":null,"DoorRL":null,"DoorRR":null,"TurnLeft":null,"TurnRight":null,"Headlight":null,
             "LockState":null,"LockSource":null,"LockCmdCounterEcho":null,"LockCmdResult":null,
-            "Soc_pct":80.0,"BattVoltage":387.9,"LowBattWarn":0},
+            "Soc_pct":80.0,"BattVoltage":389.9,"LowBattWarn":0},
  "ecu":{"ECU1_VCU":"ok","ECU2_Pedal":"ok","ECU3_Body":"timeout"}}
 ```
 - `signals` gồm mọi tín hiệu có `JETSON_GW` trong danh sách nhận của DBC. Tên giữ đúng như DBC.
@@ -195,6 +195,32 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-jetson.txt
 Trên Jetson dùng `requirements-jetson.txt`, không dùng `requirements.txt`: JetPack có Python 3.10.12, `websockets` 17.x cần Python mới hơn nên file này ghim `websockets==16.1.1` (các gói khác giữ nguyên; đã chạy với bus CAN thật 2026-12-08).
 (`scenarios.py` chỉ chạy được với bus ảo. Bus `virtual` của python-can chỉ nối các Bus trong cùng một tiến trình, nên trên laptop gateway phải chạy chung tiến trình với ECU giả.)
 
+### Tự chạy khi khởi động (systemd, 08/12/2026)
+
+Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (chép y hệt bản đang chạy trên Jetson):
+- `can0.service`: nạp module `can`, `can_raw`, `mttcan` rồi bật `can0` ở 500 kbit/s (`berr-reporting on`). Loại oneshot.
+- `can-gateway.service`: chạy `gateway.py --interface socketcan --channel can0` bằng user `nmt`, thư mục `/home/nmt/can-hmi-gateway`, dùng `.venv` ở trên. Cần `can0.service` (`Requires=` + `After=`). Nếu gateway chết thì sau 2 s tự chạy lại (`Restart=on-failure`).
+
+Cài trên Jetson (chép thư mục `jetson/` sang trước):
+```bash
+sudo cp jetson/can0.service jetson/can-gateway.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now can0.service can-gateway.service
+```
+Thắng đã kiểm bằng reboot lúc 22:14 ngày 08/12/2026: can0 lên và gateway chạy mà không cần bật tay.
+
+Lệnh hay dùng:
+```bash
+journalctl -u can-gateway -f             # xem log trực tiếp
+sudo systemctl restart can-gateway       # chạy lại gateway (ví dụ sau khi chép gateway.py mới)
+sudo systemctl stop can-gateway          # dừng tới lần khởi động sau
+sudo systemctl disable can-gateway       # bỏ tự chạy (thêm --now để dừng luôn)
+systemctl status can0 can-gateway        # trạng thái hai dịch vụ
+```
+Nếu sửa file `.service` thì phải `sudo systemctl daemon-reload` rồi mới restart.
+
+**Log giờ nằm trong journal** (`journalctl -u can-gateway`), không còn ghi vào `gateway.log` như khi bật tay bằng `nohup`. `gateway.log` cũ (nếu còn) không được cập nhật nữa.
+
 ## 10. VcuStatus 0x110 (DBC 1.0) và các chỗ TẠM
 
 Logic ECU1 giả theo `CM_ SG_ 272` của DBC và `docs/can-network-architecture.md` (ĐAKS):
@@ -218,7 +244,7 @@ Chỗ DBC/tài liệu chưa nói rõ: đã chọn cách đơn giản nhất, đ�
 
 ## 11. Giới hạn đã biết
 
-- Mô hình xe chỉ để số liệu trông hợp lý (ga 100 % ≈ 3 m/s², 150 km/h ↔ 12000 rpm, pin 340–400 V theo SOC, pin tụt nhanh cố ý). Không phải mô hình xe thật.
+- Mô hình xe chỉ để số liệu trông hợp lý (ga 100 % ≈ 3 m/s², 150 km/h ↔ 12000 rpm, pin 350–400 V theo SOC (BattVoltage = 350 + 0,5·SOC, khớp ECU1), pin tụt nhanh cố ý). Không phải mô hình xe thật.
 - ECU3 không dùng `LockState = Fault`. DBC 1.0 ghi giá trị này "để dành", vì bản cơ cấu khoá bằng LED chưa phát hiện được lỗi.
 - Tự khoá (DBC 1.0): một lần khi tốc độ vượt lên trên 15 km/h, chỉ tự khoá lại sau khi xuống dưới 10 km/h. Như vậy, nếu bấm nút ECU3 để mở khi xe đang chạy thì xe không bị khoá lại cho tới khi đã chậm dưới 10 km/h rồi lại vượt 15 km/h.
 - Không giả lập các chi tiết phía phần cứng ECU2: đọc cần số ổn định ≥ 20 ms, `Gear` SNA khi không có chân nào hoặc hai chân cùng lúc, ngưỡng ADC 5–95 % cho `AccelPedal_pct` SNA. Kịch bản bật SNA chân ga trực tiếp bằng `accel_sna`.
