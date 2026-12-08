@@ -1,0 +1,15 @@
+[Unit]
+Description=Gateway CAN -> WebSocket cho app HMI
+Requires=can0.service
+After=can0.service
+
+[Service]
+User=nmt
+WorkingDirectory=/home/nmt/can-hmi-gateway
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/nmt/can-hmi-gateway/.venv/bin/python gateway.py --interface socketcan --channel can0
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

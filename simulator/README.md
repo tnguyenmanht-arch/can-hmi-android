@@ -195,6 +195,32 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-jetson.txt
 Trên Jetson dùng `requirements-jetson.txt`, không dùng `requirements.txt`: JetPack có Python 3.10.12, `websockets` 17.x cần Python mới hơn nên file này ghim `websockets==16.1.1` (các gói khác giữ nguyên; đã chạy với bus CAN thật 2026-12-08).
 (`scenarios.py` chỉ chạy được với bus ảo. Bus `virtual` của python-can chỉ nối các Bus trong cùng một tiến trình, nên trên laptop gateway phải chạy chung tiến trình với ECU giả.)
 
+### Tự chạy khi khởi động (systemd, 08/12/2026)
+
+Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (chép y hệt bản đang chạy trên Jetson):
+- `can0.service`: nạp module `can`, `can_raw`, `mttcan` rồi bật `can0` ở 500 kbit/s (`berr-reporting on`). Loại oneshot.
+- `can-gateway.service`: chạy `gateway.py --interface socketcan --channel can0` bằng user `nmt`, thư mục `/home/nmt/can-hmi-gateway`, dùng `.venv` ở trên. Cần `can0.service` (`Requires=` + `After=`). Nếu gateway chết thì sau 2 s tự chạy lại (`Restart=on-failure`).
+
+Cài trên Jetson (chép thư mục `jetson/` sang trước):
+```bash
+sudo cp jetson/can0.service jetson/can-gateway.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now can0.service can-gateway.service
+```
+Thắng đã kiểm bằng reboot lúc 22:14 ngày 08/12/2026: can0 lên và gateway chạy mà không cần bật tay.
+
+Lệnh hay dùng:
+```bash
+journalctl -u can-gateway -f             # xem log trực tiếp
+sudo systemctl restart can-gateway       # chạy lại gateway (ví dụ sau khi chép gateway.py mới)
+sudo systemctl stop can-gateway          # dừng tới lần khởi động sau
+sudo systemctl disable can-gateway       # bỏ tự chạy (thêm --now để dừng luôn)
+systemctl status can0 can-gateway        # trạng thái hai dịch vụ
+```
+Nếu sửa file `.service` thì phải `sudo systemctl daemon-reload` rồi mới restart.
+
+**Log giờ nằm trong journal** (`journalctl -u can-gateway`), không còn ghi vào `gateway.log` như khi bật tay bằng `nohup`. `gateway.log` cũ (nếu còn) không được cập nhật nữa.
+
 ## 10. VcuStatus 0x110 (DBC 1.0) và các chỗ TẠM
 
 Logic ECU1 giả theo `CM_ SG_ 272` của DBC và `docs/can-network-architecture.md` (ĐAKS):
