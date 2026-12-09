@@ -4,6 +4,8 @@ Gói gửi app (CLAUDE.md mục 4, version 1):
   {"version":1, "seq":..., "t_gw_ms":..., "signals":{tên: giá trị}, "ecu":{nút: "ok"|"timeout"}}
   - Gửi ảnh chụp toàn bộ tín hiệu mỗi 50 ms; tín hiệu cảnh báo/đèn báo đổi thì gửi ngay.
   - Giá trị có tên trong VAL_ gửi bằng tên (vd. "D", "Locked", "SNA").
+  - Giá trị ngoài dải [min, max] của DBC, hoặc số không có tên ở tín hiệu liệt kê (vd. Gear 5)
+    → gửi "SNA" (dbc_util.range_checked; spec gói tin mục 5).
   - Message quá GenMsgTimeoutTime (hoặc chưa nhận lần nào) → mọi tín hiệu của nó là null,
     và ECU gửi message đó báo "timeout".
 Gói app gửi xuống: {"version":1, "cmd":"LockCommand", "value":"lock"|"unlock", "cmd_seq":n}
@@ -28,8 +30,8 @@ import can
 from websockets.asyncio.server import broadcast, serve
 from websockets.exceptions import ConnectionClosed
 
-from dbc_util import (DBC_PATH, GATEWAY_NODE, gw_tx_allowed, load_db, open_bus,
-                      timeout_s, to_json_value)
+from dbc_util import (DBC_PATH, GATEWAY_NODE, SNA, gw_tx_allowed, load_db, open_bus,
+                      range_checked, timeout_s, to_json_value)
 import timing
 
 PROTOCOL_VERSION = 1
@@ -119,7 +121,9 @@ class Gateway:
         self.seq = 0
         self._last_alert_key = None
         self.max_gap_ms = {}     # tên message → khoảng cách lớn nhất giữa hai khung (ms), xoá mỗi lần in
-        self.stats ={"rx": 0, "tx_ws": 0, "tx_ws_event": 0, "cmd_ok": 0, "cmd_blocked": 0}
+        self.out_of_range = {}   # tên tín hiệu → giá trị ngoài dải đang bị thay bằng "SNA"
+        self.stats ={"rx": 0, "tx_ws": 0, "tx_ws_event": 0, "cmd_ok": 0, "cmd_blocked": 0,
+                     "out_of_range": 0}
 
     # ---- chiều bus → app ----
     def on_frame(self, msg):
@@ -136,7 +140,11 @@ class Gateway:
         except Exception as exc:
             log.warning("Không giải mã được 0x%03X: %s", msg.arbitration_id, exc)
             return
-        values = {s.name: to_json_value(s, decoded[s.name]) for s in self.rx_signals[dbc_msg.name]}
+        values = {}
+        for s in self.rx_signals[dbc_msg.name]:
+            raw = to_json_value(s, decoded[s.name])
+            values[s.name] = range_checked(s, raw)
+            self._note_range(s.name, raw, values[s.name])
         now = timing.now()
         prev = self.last.get(dbc_msg.name)
         if prev is not None:
@@ -151,6 +159,17 @@ class Gateway:
             if echo != self._last_echo:
                 self._last_echo = echo
                 self.perf.row("ECHO", echo=echo, result=values.get("LockCmdResult"))
+
+    def _note_range(self, name, raw, sent):
+        """Ghi log khi tín hiệu bắt đầu / hết ngoài dải (một dòng mỗi lần đổi, không mỗi khung)."""
+        if sent == SNA and raw != SNA:
+            self.stats["out_of_range"] += 1
+            if name not in self.out_of_range:
+                log.warning("%s = %r ngoài dải DBC → gửi \"SNA\"", name, raw)
+            self.out_of_range[name] = raw
+        elif name in self.out_of_range:
+            del self.out_of_range[name]
+            log.info("%s hết ngoài dải, giá trị gửi: %r", name, sent)
 
     def _alive(self, name, now):
         entry = self.last.get(name)

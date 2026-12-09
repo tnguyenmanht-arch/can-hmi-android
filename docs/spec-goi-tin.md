@@ -124,13 +124,28 @@ Thứ tự khoá trong object JSON **không có ý nghĩa**; app tìm theo tên.
 |---|---|---|
 | Số (`15.02`, `1203`) | Giá trị vật lý, đã nhân hệ số DBC, làm tròn theo bước của tín hiệu | Giá trị |
 | Chuỗi tên (`"D"`, `"Locked"`, `"Warning"`) | Giá trị có tên trong bảng `VAL_` của DBC | Theo bảng ánh xạ của từng chức năng |
-| `"SNA"` | **ECU** gửi khung bình thường nhưng báo "không có giá trị" (ví dụ ADC chân ga hở mạch) | "—" (không có dữ liệu) |
+| `"SNA"` | **ECU** gửi khung bình thường nhưng báo "không có giá trị" (ví dụ ADC chân ga hở mạch); **hoặc gateway** thấy giá trị không hợp lệ theo DBC (quy tắc kiểm dải bên dưới) | "—" (không có dữ liệu) |
 | `null` | **Gateway** không có khung còn hạn: message quá timeout trong DBC, hoặc chưa nhận lần nào từ khi gateway chạy | "—" (không có dữ liệu) |
 
 Ghi chú:
 - Tín hiệu 1 bit (`Brake`, `Door*`, `Turn*`, `IgnitionOn`…) **không có** `"SNA"` theo DBC; mất dữ liệu chỉ thể hiện bằng `null`.
 - Khi một message quá timeout, **mọi** tín hiệu của message đó cùng thành `null` trong cùng một gói.
 - App **không** suy ra giá trị thay thế (ví dụ không coi `null` của cửa là "đóng").
+
+**Quy tắc kiểm dải ở gateway (thêm 2026-12-09, không đổi `version`).** Gateway gửi `"SNA"` thay cho giá trị khi:
+
+| Trường hợp | Ví dụ | Trước 09/12 gateway gửi |
+|---|---|---|
+| Tín hiệu số, giá trị vật lý ngoài `[min, max]` của DBC | `AccelPedal_pct` thô 220 → 110,0 %, dải [0 \| 100] | `110.0` |
+| Tín hiệu liệt kê (bảng `VAL_` có tên khác `"SNA"`, vd. `Gear`, `GearActual`, `DoorWarnLevel`), giá trị thô không có tên trong `VAL_` | `Gear` thô 5 (chỉ 0 P, 1 R, 2 N, 3 D, 7 SNA có tên) | `5` |
+
+- Biên `min`, `max` tính là **trong** dải (ga 100,0 % gửi `100.0`). DBC không ghi dải (`[0|0]`) thì không kiểm.
+- Giá trị có tên trong `VAL_` (kể cả `"SNA"` thật của ECU) và `null` giữ nguyên.
+- Tín hiệu số có `VAL_` chỉ gồm `"SNA"` (`AccelPedal_pct`, `VehicleSpeed`, `MotorRpm`, `Soc_pct`, `BattVoltage`, `LockCmdCounterEcho`) kiểm theo `[min, max]`.
+- Chỉ đổi giá trị gửi app; ECU vẫn báo `"ok"` vì khung vẫn đến đúng hạn. Gateway ghi log một dòng khi tín hiệu bắt đầu / hết ngoài dải, đếm `out_of_range` trong dòng `Thống kê`.
+- App không cần sửa: `"SNA"` đã hiện "—" như trên. Không có giá trị mới trong gói nên **không** tăng `version`.
+- Lý do: E7 của ĐAKS 09/12 (`docs/ket-qua-kiem-thu.md` mục 6, phát hiện (a), repo `can-ecu-network`): khung ga 220 và số 5 được gateway gửi nguyên cho app.
+- Code: `simulator/dbc_util.py` (`is_enum`, `range_checked`), gọi trong `Gateway.on_frame`; test `simulator/test_range_check.py`.
 
 ## 6. Trạng thái ECU (`ecu`)
 
@@ -225,6 +240,7 @@ Cách chốt ngưỡng 500 ms (theo `dacn-co-so-thong-so.md`, Q5): đo khoảng 
 | Ngày | Thay đổi |
 |---|---|
 | 2026-11-10 | v1 theo DBC 1.0 và gateway giả lập; chốt 5 quyết định ở mục 11 |
+| 2026-12-09 | Vẫn v1. Gateway kiểm dải DBC: giá trị ngoài `[min, max]` hoặc số không có tên ở tín hiệu liệt kê → `"SNA"` (mục 5). Từ E7 của ĐAKS |
 
 ## 11. Các quyết định đã chốt (2026-11-10)
 

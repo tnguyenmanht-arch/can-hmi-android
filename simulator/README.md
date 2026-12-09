@@ -37,13 +37,14 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 
 | File | Việc |
 |---|---|
-| `dbc_util.py` | Đọc DBC (strict), lấy chu kỳ/timeout/kiểu gửi từ thuộc tính `BA_`, đổi giá trị sang JSON, kiểm dải ID 0x500–0x5FF, mở bus |
+| `dbc_util.py` | Đọc DBC (strict), lấy chu kỳ/timeout/kiểu gửi từ thuộc tính `BA_`, đổi giá trị sang JSON, kiểm dải giá trị tín hiệu theo DBC (`range_checked`), kiểm dải ID 0x500–0x5FF, mở bus |
 | `timing.py` | Đồng hồ `perf_counter` và event loop chính xác (xem mục 8) |
 | `ecu_sim.py` | `PhysicalInputs`, `SimEcu` (lớp cơ sở: lịch gửi theo DBC, chế độ "mất ECU"), `Ecu2Pedal`, `Ecu1Vcu` (mô hình xe + pin, khoá điện/READY, `VcuStatus`, cảnh báo cửa tầng 2) |
 | `ecu3_sim.py` | `Ecu3Body`: cửa, xi-nhan, đèn, khoá cửa trung tâm (tự khoá 15/10 km/h), chế độ "im lặng" |
 | `gateway.py` | Bus → JSON → WebSocket (0.0.0.0:8765), nhận lệnh từ app, chặn ID ngoài 0x500–0x5FF. Chạy riêng được (dành cho Jetson) |
 | `scenarios.py` | Chạy 3 ECU + gateway trong một tiến trình theo kịch bản |
 | `test_client.py` | Client WebSocket: in JSON, in phần thay đổi, thống kê, gửi thử lệnh |
+| `test_range_check.py` | Unit test kiểm dải DBC (17 test, chỉ dùng `unittest`): `.venv\Scripts\python.exe -m unittest test_range_check -v` |
 | `analyze_perf.py` | Phân tích log hiệu năng đường truyền Q9 của app (và của gateway nếu có), xem mục 12 |
 
 ## 3. Cài đặt (Windows, PowerShell)
@@ -167,6 +168,7 @@ Mất ECU3 (gateway: tín hiệu ECU3 = `null`; VCU: `BodyLost` = 1, `DoorWarnLe
 ```
 - `signals` gồm mọi tín hiệu có `JETSON_GW` trong danh sách nhận của DBC. Tên giữ đúng như DBC.
 - Giá trị có trong bảng `VAL_` được gửi bằng **tên** đúng như DBC viết: `"D"`, `"Locked"`, `"LowBeam"`, `"Rejected"`… Giá trị SNA được gửi là chuỗi `"SNA"`. Giá trị số được làm tròn theo hệ số scale.
+- Từ 09/12/2026 gateway kiểm dải DBC: giá trị số ngoài `[min, max]` (vd. ga thô 220 = 110,0 %) và số không có tên ở tín hiệu liệt kê (vd. `Gear` thô 5) cũng gửi `"SNA"`. Biên min/max vẫn là hợp lệ. Mỗi lần một tín hiệu bắt đầu / hết ngoài dải, log có một dòng; dòng `Thống kê` có thêm `out_of_range`. Chi tiết: `docs/spec-goi-tin.md` mục 5.
 - Khi message quá `GenMsgTimeoutTime`, hoặc chưa nhận lần nào, mọi tín hiệu của message đó là `null` và `ecu.<nút gửi>` = `"timeout"`.
 - `seq` tăng 1 mỗi gói và bắt đầu lại từ 1 mỗi lần gateway khởi động. `t_gw_ms` là epoch ms theo đồng hồ của gateway.
 - Ảnh chụp được gửi mỗi 50 ms. Ngoài ra gateway gửi thêm một gói **ngay lập tức** khi một trong các thứ sau đổi: tín hiệu thuộc `ALERT_SIGNALS` (cửa, xi-nhan, đèn pha, pin yếu, `LockState`, `LockCmdResult`, `LockCmdCounterEcho`, và từ DBC 1.0 thêm `IgnitionOn`, `ReadyState`, `PedalLost`, `BodyLost`, `DoorWarnLevel`), trạng thái `ecu`, hoặc tập tín hiệu đang `null`/`"SNA"`.
