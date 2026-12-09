@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WsTransport: theo dõi và xin mạng Wi-Fi để tới hotspot Jetson không có Internet (09/12/2026).
+         Cả hai là quyền "normal": Android tự cấp khi cài, không hỏi người dùng. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
     <application
         android:allowBackup="true"

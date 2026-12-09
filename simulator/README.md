@@ -121,15 +121,15 @@ Các tuỳ chọn khác: `--url ws://IP:8765`, `--wait 10` (chờ gateway lên),
    `Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private` (Administrator).
    Lần đầu chạy, Windows có thể hiện hộp thoại cho `python.exe`: chọn cho phép trên mạng Private.
    Gỡ luật khi không cần nữa: `Remove-NetFirewallRule -DisplayName "CanHmi simulator 8765"`.
-4. Trong app, trỏ vào `ws://192.168.x.y:8765`.
+4. Trong app, thêm `"ws://192.168.x.y:8765"` vào `GATEWAY_URLS` (`app/.../AppConfig.kt`) và IP đó vào `network_security_config.xml`.
 
 **Cách B: qua cáp USB (không cần Wi-Fi hay firewall)**
-`adb reverse tcp:8765 tcp:8765` chuyển cổng 8765 trên điện thoại về laptop. Sau đó app dùng `ws://127.0.0.1:8765`.
+`adb reverse tcp:8765 tcp:8765` chuyển cổng 8765 trên điện thoại về laptop. Sau đó thêm `"ws://127.0.0.1:8765"` vào `GATEWAY_URLS` (127.0.0.1 đã có trong `network_security_config.xml`).
 Lệnh này chỉ chuyển cổng, không cài gì lên máy. Mỗi lần cắm lại cáp phải chạy lại.
 
 **Máy ảo Android:** dùng `ws://10.0.2.2:8765` (10.0.2.2 là laptop nhìn từ máy ảo).
 
-Ghi chú cho phía app (không thuộc thư mục này): app cần quyền `INTERNET`. `ws://` là kết nối không mã hoá; Android 9 trở lên chặn cleartext theo mặc định và OkHttp tuân theo chặn này, nên app cần `network_security_config` cho phép cleartext tới IP dùng khi phát triển.
+Ghi chú cho phía app (không thuộc thư mục này): app cần quyền `INTERNET`. `ws://` là kết nối không mã hoá; Android 9 trở lên chặn cleartext theo mặc định và OkHttp tuân theo chặn này, nên app cần `network_security_config` cho phép cleartext tới IP dùng khi phát triển. Từ 09/12/2026 app còn có `ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE` và mở socket trên mạng Wi-Fi (kể cả Wi-Fi không có Internet như hotspot Jetson), xem `docs/spec-goi-tin.md` mục 2.
 
 ## 7. Gói tin (đúng như gateway đang gửi)
 

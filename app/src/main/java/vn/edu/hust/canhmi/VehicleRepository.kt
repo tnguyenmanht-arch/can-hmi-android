@@ -15,8 +15,7 @@ private const val MONITOR_PERIOD_MS = 50L
 // Tầng Repository: nghe Transport, cập nhật bảng tín hiệu, đưa VehicleState lên các tầng trên.
 // Phần logic nằm trong SignalTable (test được); file này chỉ nối "nguồn gói" và "nhịp thời gian" vào bảng.
 class VehicleRepository(
-    private val transport: WsTransport,
-    private val url: String = GATEWAY_URL,
+    private val transport: WsTransport,   // tự giữ danh sách địa chỉ gateway và tự chọn mạng
     // Gọi với mỗi gói thô + thời điểm nhận (ms); null = không ghi log. Repository không tự ghi file.
     private val onRawPacket: ((text: String, nowMs: Long) -> Unit)? = null
 ) {
@@ -31,7 +30,7 @@ class VehicleRepository(
     fun start(scope: CoroutineScope) {
         // Vòng 1: mỗi gói đến → ghi vào bảng (giống Com_RxIndication)
         scope.launch {
-            transport.messages(url).collect { text ->
+            transport.messages().collect { text ->
                 val now = nowMs()
                 table.onPacket(text, now)
                 onRawPacket?.invoke(text, now)   // cho log hiệu năng (Q9): cùng mốc thời gian với bảng

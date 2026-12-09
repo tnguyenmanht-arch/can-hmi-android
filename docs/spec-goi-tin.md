@@ -27,17 +27,22 @@ ECU1/2/3 ──CAN (DBC 1.0)──▶ Gateway ──WebSocket, JSON (tài liệu
 | Giao thức | WebSocket, khung **text** UTF-8, mỗi khung đúng **một** object JSON |
 | Địa chỉ | `ws://<IP gateway>:8765` |
 | Số kết nối | Gateway nhận nhiều client cùng lúc; mọi client nhận cùng một luồng gói |
-| Mã hoá | Không (`ws://`, không `wss://`). App phải cho phép cleartext tới IP gateway (`network_security_config`) và có quyền `INTERNET` |
+| Mã hoá | Không (`ws://`, không `wss://`). App phải cho phép cleartext tới IP gateway (`network_security_config`) và có quyền `INTERNET`; thêm `ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE` để chọn mạng Wi-Fi (dưới bảng) |
 | Nén | Không |
 
 Địa chỉ dùng trong từng môi trường:
 
 | Môi trường | App kết nối tới |
 |---|---|
-| Xe trên bàn (Jetson phát Wi-Fi) | `ws://<IP Jetson>:8765` |
+| Xe trên bàn (Jetson phát Wi-Fi `hmi-hotspot`) | `ws://10.42.0.1:8765` |
+| Jetson trên Wi-Fi nhà (09/12/2026) | `ws://192.168.1.8:8765` (IP do router cấp, đổi được) |
 | Phát triển, điện thoại + laptop cùng Wi-Fi | `ws://<IP laptop>:8765` (mở cổng 8765 trên firewall) |
 | Phát triển, qua cáp USB | `adb reverse tcp:8765 tcp:8765`, app dùng `ws://127.0.0.1:8765` |
 | Máy ảo Android | `ws://10.0.2.2:8765` |
+
+App giữ một **danh sách** địa chỉ (`GATEWAY_URLS` trong `AppConfig.kt`, hiện là hai địa chỉ Jetson ở trên) và thử lần lượt: lần nối thất bại thì lần sau thử địa chỉ kế (quay vòng); đã nối được rồi mới mất thì thử lại chính địa chỉ đó trước (`nextUrlIndex`, `GatewayUrls.kt`). Thời gian chờ giữa hai lần vẫn là 1 s (mục 9).
+
+**Chọn mạng Wi-Fi (09/12/2026).** Hotspot của Jetson không có Internet, nên khi điện thoại bật 4G, Android giữ 4G làm mạng mặc định và kết nối của app đi ra 4G, không tới gateway (tắt 4G thì tới được). App xin Android một mạng Wi-Fi **không đòi có Internet** (`requestNetwork`, `TRANSPORT_WIFI`, bỏ `NET_CAPABILITY_INTERNET`) và mở socket WebSocket trên mạng đó (`network.socketFactory`); chỉ socket của app đi Wi-Fi, không gắn cả tiến trình (`bindProcessToNetwork`). Không có Wi-Fi thì dùng mạng mặc định (USB `adb reverse`, máy ảo). Mất Wi-Fi giữa chừng thì app huỷ kết nối ngay và nối lại. Không đổi gì ở gói tin.
 
 Giới hạn đã biết: không mã hoá, không xác thực. Chấp nhận được vì mạng là Wi-Fi riêng của Jetson (có mật khẩu) và gateway chỉ cho gửi lệnh trong dải 0x500–0x5FF (mục 7.3). Ghi vào mục "Hướng phát triển" của báo cáo.
 
