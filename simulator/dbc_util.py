@@ -84,6 +84,39 @@ def to_json_value(signal, value):
     return value
 
 
+SNA = "SNA"
+
+
+def is_enum(signal):
+    """Tín hiệu kiểu liệt kê: bảng VAL_ có ít nhất một tên khác "SNA".
+
+    Vd. Gear (P/R/N/D/SNA), Headlight, LockState → liệt kê: chỉ giá trị có tên mới hợp lệ.
+    AccelPedal_pct, VehicleSpeed (VAL_ chỉ có 255/65535 = "SNA") → tín hiệu số: hợp lệ theo [min, max].
+    """
+    return any(str(name) != SNA for name in (signal.choices or {}).values())
+
+
+def range_checked(signal, value):
+    """Kiểm giá trị (đã qua to_json_value) theo DBC; không hợp lệ thì trả "SNA".
+
+    - None (mất message) và chuỗi tên trong VAL_ ("D", "SNA"…) giữ nguyên.
+    - Tín hiệu liệt kê mà nhận số (giá trị thô không có tên, vd. Gear 5) → "SNA".
+    - Tín hiệu số ngoài [min, max] của DBC (vd. AccelPedal_pct 110.0, dải [0|100]) → "SNA".
+      Biên min, max tính là trong dải. DBC không ghi dải ([0|0], cantools đọc thành None) → không kiểm.
+    Lý do: E7 của ĐAKS 09/12 — gateway gửi nguyên 110.0 và 5 cho app.
+    """
+    if value is None or isinstance(value, str):
+        return value
+    if is_enum(signal):
+        return SNA
+    lo, hi = signal.minimum, signal.maximum
+    if lo is not None and value < lo:
+        return SNA
+    if hi is not None and value > hi:
+        return SNA
+    return value
+
+
 def open_bus(interface="virtual", channel="sim", **kwargs):
     """Mở bus python-can. Giả lập: interface 'virtual'; trên Jetson: 'socketcan' + 'can0'.
 
