@@ -223,6 +223,28 @@ Nếu sửa file `.service` thì phải `sudo systemctl daemon-reload` rồi m�
 
 **Log giờ nằm trong journal** (`journalctl -u can-gateway`), không còn ghi vào `gateway.log` như khi bật tay bằng `nohup`. `gateway.log` cũ (nếu còn) không được cập nhật nữa.
 
+### Wi-Fi hotspot của Jetson (09/12/2026)
+
+Để demo không cần router: Jetson tự phát Wi-Fi, điện thoại nối thẳng vào.
+- Kết nối NetworkManager tên **`hmi-hotspot`**, SSID **`CanHmi-Jetson`**, `autoconnect no`: khởi động **không** tự bật, Jetson vẫn vào Wi-Fi nhà như thường (`192.168.1.8`) nên vẫn SSH được.
+- Khi bật, Jetson là **`10.42.0.1`** (chế độ chia sẻ của NetworkManager). Gateway nghe `0.0.0.0:8765` nên không phải sửa gì; app có sẵn `ws://10.42.0.1:8765` trong `GATEWAY_URLS`.
+- Bật hotspot thì Jetson rời Wi-Fi nhà, SSH qua `192.168.1.8` mất. Vì vậy bật kèm **hẹn giờ tự tắt**; tắt xong NetworkManager tự nối lại Wi-Fi nhà.
+
+Bật, tự tắt sau 30 phút (**đề xuất, chưa chạy thử trên Jetson**; đặt hẹn giờ *trước*, vì bật xong là mất SSH):
+```bash
+sudo systemd-run --unit=hmi-hotspot-off --on-active=30min /usr/bin/nmcli con down hmi-hotspot
+sudo nmcli con up hmi-hotspot
+```
+Lệnh hay dùng:
+```bash
+sudo nmcli con down hmi-hotspot             # tắt ngay (Jetson về Wi-Fi nhà)
+sudo systemctl stop hmi-hotspot-off.timer   # huỷ hẹn giờ (khi đang ngồi trước Jetson)
+systemctl list-timers 'hmi-hotspot-off*'    # còn bao lâu thì tắt
+nmcli con show --active                     # đang ở hotspot hay Wi-Fi nhà
+```
+
+**Lưu ý 4G trên điện thoại.** Hotspot không có Internet nên Android giữ 4G làm mạng mặc định (có thể hiện "Wi-Fi không có Internet": chọn giữ kết nối). Từ bản app `092ed9c` (09/12), app tự mở kết nối qua Wi-Fi nên **không cần tắt 4G**; trình duyệt và app khác vẫn đi 4G (muốn mở `http://10.42.0.1…` bằng trình duyệt thì phải tắt 4G). Bản app cũ hơn phải tắt 4G. Đã thử 09/12: xem `docs/spec-goi-tin.md` mục 2.
+
 ## 10. VcuStatus 0x110 (DBC 1.0) và các chỗ TẠM
 
 Logic ECU1 giả theo `CM_ SG_ 272` của DBC và `docs/can-network-architecture.md` (ĐAKS):
