@@ -4,7 +4,8 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>   <!-- điện thoại qua cáp USB (adb reverse) -->
         <domain includeSubdomains="false">10.0.2.2</domain>    <!-- máy ảo Android -->
-        <domain includeSubdomains="false">10.42.0.1</domain>   <!-- Jetson phát Wi-Fi (kiểm lại IP thật) -->
-        <domain includeSubdomains="false">192.168.1.5</domain> <!-- Jetson trên Wi-Fi nhà (08/12/2026, IP đổi khi đổi mạng) -->
+        <domain includeSubdomains="false">10.42.0.1</domain>   <!-- Jetson phát Wi-Fi "hmi-hotspot" (đã kiểm 09/12/2026) -->
+        <domain includeSubdomains="false">192.168.1.8</domain> <!-- Jetson trên Wi-Fi nhà (từ 09/12/2026, IP đổi khi đổi mạng) -->
+        <domain includeSubdomains="false">192.168.1.5</domain> <!-- Jetson trên Wi-Fi nhà cũ (08/12/2026); giờ .5 là laptop: chạy gateway giả trên laptop vẫn nối được -->
     </domain-config>
 </network-security-config>

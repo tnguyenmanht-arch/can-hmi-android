@@ -50,7 +50,7 @@ class HmiViewModel(app: Application) : AndroidViewModel(app) {
     // Repository: nghe gateway, giữ bảng tín hiệu, theo dõi timeout, gửi lệnh.
     // Mỗi gói nhận được cũng ghi một dòng PKT vào log hiệu năng.
     private val repository = VehicleRepository(
-        transport = WsTransport(),
+        transport = WsTransport(app),   // cần Context để xin mạng Wi-Fi (ConnectivityManager)
         onRawPacket = { text, now -> perf.write(PerfCsv.packet(text, now, wallMs())) }
     )
 
