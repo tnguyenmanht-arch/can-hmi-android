@@ -14,7 +14,7 @@ Lập ngày 10/12/2026. Số đo Q8b, Q9 và M-03: `a6-ket-qua-1012.md`. Các đ
 | **Q8** khoá cửa | Q8b **đạt** (đo); Q8a **đạt theo ước lượng** | 82 lệnh; mục 5 |
 | **Q9** đường truyền | Q9a, c, d **đạt**; **Q9b không đạt** (117,7 ms) | Đo 10/12 |
 
-**T1–T10:** đạt 6 (một mục theo ước lượng, một mục theo đối chiếu) · một phần 3 · không thực hiện 1 (mục 7).
+**T1–T10:** đạt 7 (một mục theo ước lượng, hai mục theo đối chiếu) · một phần 2 · không thực hiện 1 (mục 7).
 
 ---
 
@@ -207,7 +207,7 @@ Tầng 1 và 2 không cần app:
 
 | # | Kiểm gì | Tình trạng | Đã có | Còn thiếu |
 |---|---|---|---|---|
-| T1 | Mỗi tín hiệu hiển thị đúng | **Một phần** | Chạy thử đủ kịch bản giả lập (22/11) và xe thật (08/12). ĐAKS E2: gói gateway khớp bus, 9 094 gói × 25 tín hiệu. 10/12: ảnh màn hình khớp gói gateway (tốc độ, vòng quay, pin, điện áp, số, READY, khoá) | Bảng so từng tín hiệu trên màn hình: pin yếu, cửa, xi-nhan, đèn, dải đỏ |
+| T1 | Mỗi tín hiệu hiển thị đúng | **Đạt theo đối chiếu** | 20/20 tín hiệu có ô hiển thị đều đúng; bảng ở mục 8 | Cửa FR, RL, RR và pin yếu mới thử ở giả lập và unit test. `IgnitionOn` (F11) chưa có ô hiển thị |
 | T2 | Quy tắc xếp ưu tiên cảnh báo | **Đạt** | `WarningsTest` 16 unit test; cả bộ 69/69 (09/12) | — |
 | T3 | Độ trễ hiển thị (Q4) | **Đạt theo ước lượng** | 45,8 ms (cảnh báo), 85,5 ms (chu kỳ); mục 5 | — (không đo bằng camera) |
 | T4 | Phát hiện mất dữ liệu (Q5) | **Đạt theo đối chiếu** | Mất ECU2 khoảng 151 ms, mất gateway khoảng 580 ms; mục 6.1 | — (chưa đủ 20 lần mỗi loại) |
@@ -218,4 +218,67 @@ Tầng 1 và 2 không cần app:
 | T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang`. Q8a: ước lượng, mục 5 | — |
 | T10 | So sánh ba tầng cảnh báo | **Một phần** | Đối chiếu ĐAKS E2, E9, V-06, V-09; mục 6.2 | Ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu (quay cùng video demo) |
 
-**Còn lại của A6:** bảng so tín hiệu của T1, và video demo kèm phép thử ngắt Wi-Fi của T10.
+**Còn lại của A6:** video demo kèm phép thử ngắt Wi-Fi của T10.
+
+---
+
+## 8. T1 — so từng tín hiệu từ bus tới màn hình
+
+**Kết luận: đạt theo đối chiếu.** Gateway gửi 25 tín hiệu. 20 tín hiệu có ô hiển thị và đều hiện đúng; 5 tín hiệu không có ô hiển thị (mục 8.3).
+
+Không đo thêm, chỉ ghép ba nguồn có sẵn, mỗi nguồn phủ một chặng:
+
+| Chặng | Nguồn | Kết quả |
+|---|---|---|
+| Bus → gateway | **G-01**, ĐAKS E2 buổi 5 (09/12): so giá trị trong gói với candump | 9 094 gói × 25 tín hiệu, **0 lệch** |
+| Gateway → app | **Lượt A** (10/12): `gw.csv` và `app.csv` | 17 646 gói, **0 gói mất**; cả 17 646 gói cùng `seq` và cùng số byte ở hai đầu |
+| App → ô hiển thị | `DashMapperTest` (13), `WarningsTest` (18), `LockControllerTest` (12); ảnh và video màn hình | Xanh hết (77/77) |
+
+### 8.1. Bảng tín hiệu
+
+- **Gateway:** các giá trị có trong log buổi 5, đã so với bus.
+- **App nhận:** số lần tín hiệu đổi trên bus trong lượt A; lần nào app cũng nhận được gói sau đó. "0" nghĩa là lượt A không đổi.
+- **Ảnh 12:59:** chụp màn hình trên xe thật lúc 12:59 ngày 10/12 (5 km/h, 407 vòng/phút, số D, đèn pha, cửa trước trái mở).
+
+| F | Tín hiệu | Nguồn bus | Gateway | App nhận | Ô hiển thị | Bằng chứng hiển thị | Kết luận |
+|---|---|---|---|---|---|---|---|
+| F1 | `VehicleSpeed` | 0x100, ECU1 | 0–129,84 | 8 805 | Cung tốc độ + số làm tròn | `toc_do_lam_tron_thanh_so_nguyen`; ảnh 12:59 | Đúng |
+| F2 | `MotorRpm` | 0x100, ECU1 | −1 600…10 387 | 8 662 | Số "vòng/phút" (trị tuyệt đối) | `vong_quay_khi_lui_lay_tri_tuyet_doi`; ảnh 12:59 | Đúng |
+| F3 | `GearActual` | 0x100, ECU1 | P, R, N, D | 1 | Chữ P R N D sáng lên | `so_khong_hop_le_thi_khong_hien`; ảnh 12:59 | Đúng |
+| F4 | `Soc_pct` | 0x400, ECU1 | 66,5–70,5 | 3 | Cung pin + số % | `pin_va_dien_ap_dinh_dang_kieu_viet`; ảnh Q7 (77 %) | Đúng |
+| F4 | `BattVoltage` | 0x400, ECU1 | 383,3–385,2 | 7 | Số vôn dưới % pin | Như trên; ảnh Q7 (388,3 V) | Đúng |
+| F4 | `LowBattWarn` | 0x400, ECU1 | chỉ 0 | 0 | Đèn pin yếu + dải vàng | Dải: `pin_yeu_kem_phan_tram_va_moi_ecu_timeout_mot_canh_bao`. Đèn: giả lập 22/11 | Đúng, **chưa thấy bằng 1 trên xe thật** |
+| F5, F9 | `TurnLeft`, `TurnRight` | 0x300, ECU3 | 0, 1 | 30 + 30 | Mũi tên + đèn xe, nháy 1,5 Hz | Video Q2, cả hai bên | Đúng |
+| F5, F9 | `Headlight` | 0x300, ECU3 | Off, LowBeam, HighBeam | 40 | Đèn cốt / đèn pha + chùm sáng xe | `den_pha_cot_theo_headlight`; ảnh Q1 | Đúng |
+| F6 | `DoorWarnLevel` | 0x110, ECU1 | Off, Reminder, Warning | 0 | Dải đỏ khi bằng `Warning` | `warning_tu_ecu1_thanh_canh_bao_do_kem_ten_cua`, `reminder_unknown_sna_null_khong_hien_do`; ảnh dải đỏ (mục 4) | Đúng |
+| F6, F9 | `DoorFL` | 0x300, ECU3 | 0, 1 | 0 | Cửa mở trên hình xe + đèn cửa | `cua_mo_dong_va_khong_ro`; ảnh 12:59 | Đúng |
+| F6, F9 | `DoorFR`, `DoorRL`, `DoorRR` | 0x300, ECU3 | chỉ 0 | 0 | Như trên | `cua_mo_dong_va_khong_ro`, `mo_ca_4_cua_thi_dung_cau_ngan`; giả lập 22/11 | Đúng, **xe thật không có công tắc cho ba cửa này** |
+| F9 | `Brake` | 0x080, ECU2 | 0, 1 | 4 | Đèn phanh trên hình xe | `ready_va_pin_yeu_chi_sang_khi_bang_1`; thử xe thật 08/12 | Đúng |
+| F9, F10 | `LockState` | 0x310, ECU3 | chỉ Locked | 78 | Biểu tượng + chữ khoá / mở khoá | `khoa_va_nguon_khoa`; ảnh Q7 ("Đã mở khoá") | Đúng |
+| F10 | `LockSource` | 0x310, ECU3 | chỉ AutoSpeed | 2 | "từ app", "tự khoá theo tốc độ", "nút trên xe" | `khoa_va_nguon_khoa`; ảnh Q7 ("từ app") | Đúng |
+| F10 | `LockCmdCounterEcho`, `LockCmdResult` | 0x310, ECU3 | chỉ SNA | 82 + 2 | Dòng dưới nút khoá + dải vàng khi lỗi | 82 lệnh: app kết luận 77 thực hiện, 5 từ chối; `LockControllerTest` | Đúng |
+| F11 | `ReadyState` | 0x110, ECU1 | 0, 1 | 1 | Đèn READY | `ready_va_pin_yeu_chi_sang_khi_bang_1`; ảnh Q7 | Đúng |
+
+F8 (ngày/đêm) không có tín hiệu; đã kiểm ở Q7.
+
+### 8.2. Giá trị không có dữ liệu (F7)
+
+| Trường hợp | App hiện | Bằng chứng |
+|---|---|---|
+| Tín hiệu `null` hoặc `"SNA"` | "—", cung xám, đèn tắt | `gia_tri_null_va_SNA_deu_la_khong_co_du_lieu`, `mat_du_lieu_thi_hien_gach_ngang_va_cung_xam` |
+| Một ECU `timeout` | Ô của ECU đó "—", dải vàng "Mất tín hiệu ECU…" | `ecu3_timeout_thi_hinh_xe_mo`, `pin_yeu_kem_phan_tram_va_moi_ecu_timeout_mot_canh_bao`; thử xe thật 08/12 (ECU1) |
+| Mất gateway quá 500 ms | Mọi ô "—", dải vàng | `dung_500ms_van_ket_noi_qua_500ms_thi_mat`, `mat_ket_noi_thi_moi_o_gach_ngang_den_tat` |
+
+### 8.3. Năm tín hiệu app nhận nhưng không hiển thị
+
+| Tín hiệu | Lý do | Cần làm? |
+|---|---|---|
+| `AccelPedal_pct`, `Gear` | Không nằm trong yêu cầu F1–F11; F3 dùng `GearActual` | Không |
+| `PedalLost`, `BodyLost` | F7 có liệt kê. App dùng trạng thái `ecu` của gateway để báo mất ECU2, ECU3, nên người lái vẫn thấy cảnh báo. App không hiện việc riêng ECU1 báo mất | Thắng quyết |
+| `IgnitionOn` | **F11 có liệt kê nhưng app chưa hiển thị.** F11 mới đủ phần READY | Thắng quyết: thêm ô, hoặc bỏ khỏi F11 |
+
+### 8.4. Giới hạn của phép đối chiếu
+
+- `gw.csv` và `app.csv` chỉ ghi `seq` và số byte, không ghi giá trị. Nên chặng gateway → app chứng minh là **gói tới đủ và cùng kích thước**, chưa so từng giá trị. Riêng kết quả lệnh khoá (F10) so được tới cùng vì app có ghi.
+- Trong buổi 5, bốn tín hiệu của `LockStatus` không đổi giá trị, nên G-01 chưa thử chúng khi đổi. Phần đó dựa vào 82 lệnh của lượt A.
+- Ảnh 12:59 không lưu trong repo; ảnh Q1, Q7, dải cảnh báo và video Q2 thì có.
