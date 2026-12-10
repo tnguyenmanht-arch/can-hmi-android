@@ -45,7 +45,12 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 | `scenarios.py` | Chạy 3 ECU + gateway trong một tiến trình theo kịch bản |
 | `test_client.py` | Client WebSocket: in JSON, in phần thay đổi, thống kê, gửi thử lệnh |
 | `test_range_check.py` | Unit test kiểm dải DBC (17 test, chỉ dùng `unittest`): `.venv\Scripts\python.exe -m unittest test_range_check -v` |
-| `analyze_perf.py` | Phân tích log hiệu năng đường truyền Q9 của app (và của gateway nếu có), xem mục 12 |
+| `analyze_perf.py` | Phân tích log hiệu năng đường truyền Q9, Q8b của app (và của gateway nếu có), xem mục 12 |
+| `clock_offset.py` | Đo lệch đồng hồ điện thoại − Jetson (ssh + adb), bù trôi; gọi qua `analyze_perf.py --measure-offset --ssh` |
+| `a6_latency.py` | Trễ bus → app (phần bus → app của Q4, M-03): ghép candump + `gw.csv` + log app theo `seq` |
+| `test_clock_offset.py`, `test_a6_tools.py` | Unit test của ba file trên (28 + 25 test, chỉ dùng `unittest`) |
+| `test_timing.py` | Unit test giờ hệ thống `timing.wall_ms()` (4 test) |
+| `q7_contrast.py` | Q7: tính tương phản chữ/nền từ ảnh chụp màn hình app (`adb screencap` + `uiautomator dump`); test: `test_q7_contrast.py` (9 test) |
 
 ## 3. Cài đặt (Windows, PowerShell)
 
@@ -199,7 +204,7 @@ Trên Jetson dùng `requirements-jetson.txt`, không dùng `requirements.txt`: J
 
 ### Tự chạy khi khởi động (systemd, 08/12/2026)
 
-Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (chép y hệt bản đang chạy trên Jetson):
+Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (bản đang chạy trên Jetson chưa có hai dòng `time-sync.target` thêm ngày 10/12, sẽ chép sau buổi đo A6):
 - `can0.service`: nạp module `can`, `can_raw`, `mttcan` rồi bật `can0` ở 500 kbit/s (`berr-reporting on`). Loại oneshot.
 - `can-gateway.service`: chạy `gateway.py --interface socketcan --channel can0` bằng user `nmt`, thư mục `/home/nmt/can-hmi-gateway`, dùng `.venv` ở trên. Cần `can0.service` (`Requires=` + `After=`). Nếu gateway chết thì sau 2 s tự chạy lại (`Restart=on-failure`).
 
@@ -228,20 +233,28 @@ Nếu sửa file `.service` thì phải `sudo systemctl daemon-reload` rồi m�
 Để demo không cần router: Jetson tự phát Wi-Fi, điện thoại nối thẳng vào.
 - Kết nối NetworkManager tên **`hmi-hotspot`**, SSID **`CanHmi-Jetson`**, `autoconnect no`: khởi động **không** tự bật, Jetson vẫn vào Wi-Fi nhà như thường (`192.168.1.8`) nên vẫn SSH được.
 - Khi bật, Jetson là **`10.42.0.1`** (chế độ chia sẻ của NetworkManager). Gateway nghe `0.0.0.0:8765` nên không phải sửa gì; app có sẵn `ws://10.42.0.1:8765` trong `GATEWAY_URLS`.
-- Bật hotspot thì Jetson rời Wi-Fi nhà, SSH qua `192.168.1.8` mất. Vì vậy bật kèm **hẹn giờ tự tắt**; tắt xong NetworkManager tự nối lại Wi-Fi nhà.
+- Bật hotspot thì Jetson rời Wi-Fi nhà, SSH qua `192.168.1.8` mất. Khi thử nên bật kèm **hẹn giờ tự tắt**; tắt xong Jetson tự về Wi-Fi nhà (TTTB).
 
-Bật, tự tắt sau 30 phút (**đề xuất, chưa chạy thử trên Jetson**; đặt hẹn giờ *trước*, vì bật xong là mất SSH):
+**Thử, tự tắt sau 300 s** (gõ qua ssh; đã chạy 09/12 lúc 22:47 và 23:10, cả hai lần tự tắt và Jetson về TTTB):
 ```bash
-sudo systemd-run --unit=hmi-hotspot-off --on-active=30min /usr/bin/nmcli con down hmi-hotspot
-sudo nmcli con up hmi-hotspot
+sudo -v; sudo nohup sh -c 'nmcli con up hmi-hotspot; sleep 300; nmcli con down hmi-hotspot' > /tmp/hotspot-test.log 2>&1 &
 ```
-Lệnh hay dùng:
+`sudo -v` hỏi mật khẩu trước, vì lệnh sau chạy nền nên không hỏi được. Cả ba lệnh nằm trong một `sh -c` chạy nền nên vẫn chạy tiếp tới lúc tắt dù SSH đã rớt. Muốn lâu hơn thì đổi `300` (giây).
+
+**Demo** (bật tới khi tắt tay, gõ trên Jetson; qua ssh thì thêm `sudo`):
 ```bash
-sudo nmcli con down hmi-hotspot             # tắt ngay (Jetson về Wi-Fi nhà)
-sudo systemctl stop hmi-hotspot-off.timer   # huỷ hẹn giờ (khi đang ngồi trước Jetson)
-systemctl list-timers 'hmi-hotspot-off*'    # còn bao lâu thì tắt
-nmcli con show --active                     # đang ở hotspot hay Wi-Fi nhà
+nmcli con up hmi-hotspot
+nmcli con down hmi-hotspot
 ```
+
+**Tạo lại profile** (chỉ khi mất, ví dụ cài lại Jetson). Thay `<MAT_KHAU>` lúc gõ, không ghi mật khẩu thật vào repo:
+```bash
+sudo nmcli con add type wifi ifname wlP1p1s0 con-name hmi-hotspot autoconnect no ssid CanHmi-Jetson \
+  802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.psk '<MAT_KHAU>' \
+  ipv4.method shared ipv6.method disabled
+```
+(Viết lại theo cấu hình profile đang có trên Jetson, đọc ngày 10/12; lệnh này chưa chạy thử.)
 
 **Lưu ý 4G trên điện thoại.** Hotspot không có Internet nên Android giữ 4G làm mạng mặc định (có thể hiện "Wi-Fi không có Internet": chọn giữ kết nối). Từ bản app `092ed9c` (09/12), app tự mở kết nối qua Wi-Fi nên **không cần tắt 4G**; trình duyệt và app khác vẫn đi 4G (muốn mở `http://10.42.0.1…` bằng trình duyệt thì phải tắt 4G). Bản app cũ hơn phải tắt 4G. Đã thử 09/12: xem `docs/spec-goi-tin.md` mục 2.
 
@@ -285,7 +298,7 @@ Chỗ DBC/tài liệu chưa nói rõ: đã chọn cách đơn giản nhất, đ�
    ```
 2. Mở app. App tự ghi log mỗi lần mở (hằng `PERF_LOG_ENABLED` trong `PerfLog.kt`); đường dẫn file in ở Logcat, tag `PerfLog`.
 3. Đo đủ: ≥ 10 000 gói (khoảng 8–9 phút) cho Q9a/Q9b; ≥ 50 lần bấm khoá/mở cho Q9d.
-4. Thoát app (nút Back) để app ghi nốt log, rồi lấy file về:
+4. Để app mở thêm ít nhất 5 s cho nó ghi nốt log (ghi theo lô 50 dòng; trên Android 12+ nút Back không ép ghi), rồi lấy file về:
    ```
    adb pull /sdcard/Android/data/vn.edu.hust.canhmi/files/perf/
    ```
@@ -303,4 +316,8 @@ Ghi chú:
 - `t_gw_ms` giờ lấy từ `timing.wall_ms()` (mịn dưới 1 ms). `time.time()` của Python 3.12 trên Windows nhảy bước khoảng 15,6 ms, làm sai phép đo dao động trễ.
 - Q9b không cần đồng bộ đồng hồ: lệch cố định giữa hai máy tự triệt tiêu, trôi đồng hồ được bù tuyến tính.
 - Q9c cần lệch đồng hồ. `--measure-offset` dùng `adb shell date +%s%3N`; điện thoại không hỗ trợ thì đồng bộ cả hai máy với cùng một máy chủ NTP và ghi sai số đồng bộ vào báo cáo.
-- Đã chạy thử trên Linux với client giả đóng vai app (80 s, 52 lệnh): mọi chỉ số tính ra hợp lý. **Chưa chạy với app thật.**
+- **Gateway chạy trên Jetson:** lệch phải tính so với Jetson, đo trước và sau lượt:
+  `analyze_perf.py --measure-offset --ssh nmt@192.168.1.8 --save truoc.json`, rồi phân tích với `--offset-file truoc.json sau.json`. Các bước đầy đủ: `docs/do-kiem/a6-runbook.md`.
+- **Không đo Q9c với gateway chạy bằng dịch vụ khi Jetson còn `timing.py` cũ:** bản đó lấy giờ một lần lúc khởi động, khi NTP chưa đồng bộ, nên `t_gw_ms` có thể sai hàng giờ (log 09/12: sai 17,2 giờ). Chạy tay sau khi Jetson đã đồng bộ giờ. Đã sửa trong repo ngày 10/12 (`wall_ms()` trên Linux hỏi thẳng giờ hệ thống), **chưa chép lên Jetson**.
+- **Log có đổi mạng giữa chừng:** `--list-segments` xem các đoạn kết nối, `--segments 1` để chỉ tính đoạn cần. Không chọn thì Q9b vẫn đúng (tính riêng từng đoạn) nhưng các số khác trộn nhiều mạng.
+- Đã chạy thử trên Linux với client giả đóng vai app (80 s, 52 lệnh): mọi chỉ số tính ra hợp lý. Đã chạy thử với app thật 14/11/2026; buổi đo chính thức (A6) chưa làm.

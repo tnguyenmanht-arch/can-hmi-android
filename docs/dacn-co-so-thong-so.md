@@ -28,7 +28,7 @@ Lưu ý phạm vi áp dụng: R121, R48, NHTSA là quy định/hướng dẫn ch
 | Q4 | Trễ CAN → màn hình ≤ 200 ms ("gấp đôi timeout") | Tách 2 loại: cảnh báo/đèn báo ≤ 100 ms; giá trị chu kỳ ≤ 100 ms + chu kỳ gửi của gateway (50 ms) = 150 ms; báo p95 | [S] | Ngưỡng 0,1 s (Miller 1968, Card 1991, Nielsen 1993) + ngân sách trễ |
 | Q5 | Hiện "không có dữ liệu" ≤ timeout + 200 ms | ≤ timeout DBC + chu kỳ gateway + Q4 | [S] | Công thức ngân sách |
 | Q6 | 60 fps | (sửa 22/11) Khung chậm (> 16 ms) ≤ 50 % số khung; khung đóng băng (> 700 ms) = 0; p90 thời gian khung ≤ 18,54 ms. Ghi thêm (không có ngưỡng): p95 thời gian khung, tỉ lệ khung lỡ hạn (FrameTimeline) | [C] (chuẩn của Google) | Firebase Performance Monitoring; Android vitals; Android Performance Tuner |
-| Q7 | Tương phản ≥ 4,5:1 (WCAG) | Chữ thường ≥ 4,5:1; chữ quan trọng (tốc độ, dải cảnh báo) ≥ 7:1 | [C] | WCAG 1.4.3/1.4.6; FAA HFDS §5.1.6.14 (> 3:1, ưu tiên 7:1) |
+| Q7 | Tương phản ≥ 4,5:1 (WCAG) | Chữ thường ≥ 4,5:1; chữ quan trọng (tốc độ, số, dải cảnh báo) ≥ 7:1; đèn báo (ký hiệu) ≥ 3:1 (sửa 10/12) | [C] | WCAG 1.4.3/1.4.6/1.4.11; FAA HFDS §5.1.6.14 (> 3:1, ưu tiên 7:1) |
 | Q8 | Bấm khoá → thấy trạng thái ≤ 500 ms | Phản hồi tại chỗ ("đang xử lý") ≤ 100 ms; trạng thái xác nhận ≤ 1,0 s; quá 1,0 s → cảnh báo "không phản hồi" | [S] | Ngưỡng 0,1 s / 1,0 s (Nielsen 1993); ESoP §4.3.4.7 |
 | Q9 (mới, 14/11, theo góp ý của thầy) | — | Hiệu năng đường truyền gateway ↔ app: mất gói ≤ 10⁻³; dao động trễ ≤ 50 ms; trễ một chiều trung bình ≤ 100 ms; trễ khứ hồi lệnh khoá p95 ≤ 1,0 s; ghi thêm khoảng cách gói, băng thông, thời gian kết nối lại | [C] + [S] + [H] | ITU-T Y.1541 lớp QoS 0; Q8b |
 | Mới | — | Cỡ chữ tối thiểu tính từ góc nhìn: thông tin quan trọng ≥ 16′, nên 22–24′ | [S] | FAA HFDS §5.1.8.10 |
@@ -80,6 +80,7 @@ Con số 9 s khớp với 12 s vì mỗi khoảng mở 1,5 s tương ứng 2,0 s
 - **Cách đo khả thi cho sinh viên:** thử che mắt bằng cách cho màn hình app tự tắt/bật 1,5 s / 1,5 s (làm trong app, chế độ test). Người thử làm thao tác khoá; tổng thời gian màn hình bật đến khi xong ≤ 9 s.
 - **Đọc thông tin chính:** hiện màn hình 1,5 s (bằng một khoảng mở của ISO 16673) rồi tắt, người thử nói lại tốc độ, số, cảnh báo. Dùng 1,5 s thay cho 2 s vì 1,5 s có nguồn.
 - Số người: NHTSA dùng 24. Đồ án làm được 5–10 người thì ghi rõ "phiên bản rút gọn, không đủ cỡ mẫu của NHTSA, kết quả chỉ mang tính chỉ báo". Ghi thẳng giới hạn này còn hơn để hội đồng tự phát hiện.
+- **Mức đạt cho phần đọc thông tin (Thắng duyệt 10/12/2026, trước khi thử): ≥ 27/30 câu đúng.** Mượn tỉ lệ của NHTSA 2013 (≥ 21/24 người = 87,5 %): 87,5 % × 30 = 26,25, làm tròn lên 27. Lưu ý khi trình bày: NHTSA tính theo *số người* đạt, ở đây tính theo *số câu* đúng.
 
 ### Q4 — Độ trễ hiển thị [S]
 
@@ -172,7 +173,15 @@ Lần 2 bỏ: điện thoại vẫn chạy tiến trình cũ (pid không đổi)
 - Tài liệu miễn phí thay thế:
   - WCAG 2.1/2.2 SC 1.4.3: chữ thường ≥ 4,5:1 (bản đề xuất đang dùng). SC 1.4.6 (mức AAA): ≥ 7:1.
   - FAA Human Factors Design Standard (HF-STD-001, chương 5 cập nhật) §5.1.6.14: tương phản chữ/nền **phải > 3:1, ưu tiên 7:1**; §5.1.6.15: dưới ánh sáng mạnh không thấp hơn 2:1.
-- Yêu cầu sửa: chữ thường ≥ 4,5:1; **chữ quan trọng (tốc độ, dải cảnh báo, đèn báo) ≥ 7:1**, cả chế độ ngày và đêm. Cơ sở: mức "ưu tiên" của FAA HFDS và mức AAA của WCAG.
+- Yêu cầu với **chữ**: chữ thường ≥ 4,5:1; **chữ quan trọng (tốc độ, số, dải cảnh báo) ≥ 7:1**, cả chế độ ngày và đêm. Cơ sở: mức "ưu tiên" của FAA HFDS và mức AAA của WCAG.
+- Yêu cầu với **đèn báo (ký hiệu)**: **≥ 3:1** so với nền (Thắng quyết 10/12/2026). Cơ sở: WCAG 2.1 SC 1.4.11 "Non-text Contrast", áp dụng cho hình vẽ cần thiết để hiểu nội dung.
+
+**Vì sao đổi ngưỡng đèn báo (trước 10/12 ghi 7:1):**
+- 7:1 và 4,5:1 là ngưỡng cho *chữ* (SC 1.4.3, 1.4.6). Đèn báo là ký hiệu, WCAG có tiêu chí riêng là SC 1.4.11. Bản cũ áp nhầm.
+- **Đánh đổi với Q1:** R121 bắt đúng màu (xanh lá, xanh dương). Ép tới 7:1 thì ban ngày phải tối màu đi (hổ phách thành nâu), ban đêm phải nhạt màu đi (đỏ thành hồng), làm khó nhận ra màu. Với đèn báo, màu mang ý nghĩa nên ưu tiên Q1.
+- **Ghi thẳng trong báo cáo:** ngưỡng này sửa *sau* khi đã đo. Theo ngưỡng cũ 7:1, 6 trên 8 trường hợp không đạt.
+
+**Kết quả đo 10/12/2026:** mọi chữ và 8/8 trường hợp đèn báo đều đạt (đèn báo thấp nhất 5,0:1). Chi tiết: `docs/do-kiem/a6-thu-cong.md` mục 2.
 
 ### Mới — Cỡ chữ tối thiểu [S]
 
@@ -201,6 +210,10 @@ Sửa thành 2 mốc theo các ngưỡng thời gian phản hồi kinh điển (
 - **Q8b — trạng thái xác nhận từ ECU3:** ≤ 1,0 s. Ngưỡng 1,0 s = người dùng còn giữ được mạch thao tác.
 - **Ngưỡng báo "không phản hồi":** đặt bằng Q8b = 1,0 s (thay 500 ms trong bảng cảnh báo mục 6). Nếu đo khứ hồi thực tế p99 thấp hơn nhiều thì vẫn giữ 1,0 s, vì đó là giới hạn trải nghiệm, không phải giới hạn mạng.
 
+**Kết quả đo 10/12/2026** (hotspot Jetson, bus CAN thật; chi tiết `docs/do-kiem/a6-ket-qua-1012.md`):
+- **Q8b: đạt.** 82/82 lệnh được ECU3 xác nhận (77 thực hiện, 5 từ chối khi xe chạy), chậm nhất 45 ms. Giữ ngưỡng báo "không phản hồi" 1,0 s như lập luận ở trên.
+- **Q8a: chưa đo**, cần quay camera.
+
 ### Q9 — Hiệu năng đường truyền gateway ↔ app [C] + [S] + [H]
 
 Thêm ngày 2026-11-14 theo góp ý của thầy: đo sâu phần đường truyền, không chỉ trễ đầu–cuối. Q4 đo bằng camera cho biết **tổng** trễ người lái thấy; Q9 tách riêng **phần mạng** để biết trễ và dao động nằm ở đâu.
@@ -227,6 +240,21 @@ Bảng phân rã trễ cần có trong báo cáo (ghép Q4 với Q9):
 Điều kiện đo: gần và xa Jetson (cùng phòng, cách tường), có và không có nhiễu Wi-Fi, 1 và 2 điện thoại cùng nối; so sánh gateway giả trên laptop với gateway trên Jetson. Kết quả trên laptop Windows chỉ là tham khảo, vì đồng hồ hẹn giờ của Windows làm khoảng cách gửi dao động 0–68 ms.
 
 Công cụ: app ghi log thô ra CSV (`PerfLog.kt`), gateway ghi log khi chạy với `--perf-log`, `simulator/analyze_perf.py` tính các chỉ số và kết luận đạt / không đạt.
+
+**Kết quả đo 10/12/2026** — hotspot Jetson 2,4 GHz, 872 s, 17 646 gói, 82 lệnh; gateway trên Jetson, bus CAN thật, app bản release. Chi tiết và dữ liệu: `docs/do-kiem/a6-ket-qua-1012.md`.
+
+| # | Ngưỡng | Đo được | Kết luận |
+|---|---|---|---|
+| Q9a | ≤ 10⁻³ | 0 (0/17 646) | Đạt |
+| Q9b | ≤ 50 ms | **117,7 ms** (bỏ 10 s đầu lúc mới nối: 62,4 ms) | **Không đạt** |
+| Q9c | ≤ 100 ms | 3,9 ms (± 4,2 ms) | Đạt |
+| Q9d | p95 ≤ 1,0 s | 25,0 ms | Đạt |
+| Q9e | ghi số | Khoảng cách gói p99,9 = 115,4 ms, max 207 ms; 10,3 kB/s; nối lại 6,1 s khi hotspot tắt | — |
+
+- Q9b không đạt vì 0,41 % số gói trễ hơn 50 ms (cho phép 0,1 %). Gateway gửi đều (lớn nhất 56 ms), nên trễ sinh ra ở Wi-Fi hoặc điện thoại. **Giữ nguyên ngưỡng.** Ảnh hưởng thực tế nhỏ: 99 % gói dao động dưới 30 ms, app không báo mất dữ liệu nhầm.
+- Ngưỡng mất kết nối: công thức cho 150 ms, nhưng có 6 khoảng trống dài hơn 150 ms trong 872 s, nên **giữ 500 ms**.
+- Phân rã trễ p95: CAN → gateway 0,9 ms (cảnh báo) / 48,6 ms (chu kỳ); gateway → app 11,0 ms; vòng gateway → ECU3 → gateway 13,3 ms.
+- Không đo đối chứng Wi-Fi nhà. Chưa đo các điều kiện xa / gần, nhiễu, 2 điện thoại.
 
 ### Ngưỡng tốc độ 3 km/h và 15 km/h [H]
 
@@ -285,7 +313,7 @@ Thêm:
 7. Nielsen, J. (1993), Response Times: The 3 Important Limits (dẫn Miller 1968; Card, Robertson & Mackinlay 1991). https://nngroup.com/articles/response-times-3-important-limits
 8. Android Developers — Slow rendering / Jank (16 ms, 700 ms). https://developer.android.com/topic/performance/vitals/jank
 9. FAA Human Factors Design Standard, chương 5 cập nhật — §5.1.6.14–15 (tương phản), §5.1.8.10–11 (chiều cao ký tự). https://rosap.ntl.bts.gov/view/dot/71695/dot_71695_DS1.pdf
-10. W3C — Understanding SC 1.4.3 Contrast (Minimum). https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+10. W3C — Understanding SC 1.4.3 Contrast (Minimum). https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html ; SC 1.4.11 Non-text Contrast. https://www.w3.org/TR/WCAG21/#non-text-contrast
 11. ISO/TS 16951:2004 — bản xem trước (phạm vi, hai phương pháp ưu tiên). https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+16951-2004.pdf
 12. ISO 15008:2017 — bản xem trước (mục lục: 4.3.2 Minimum contrast ratio, 4.5.2 Height). https://webstore.ansi.org/preview-pages/BSI/preview_30299926.pdf
 13. Hyundai Tucson 2025 Owner's Manual — tự khoá > 15 km/h. https://ownersmanual.hyundai.com/full_webhelp/NX4/2025/en_GN/id7e44e44865f.html

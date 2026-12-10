@@ -2,6 +2,10 @@
 Description=Gateway CAN -> WebSocket cho app HMI
 Requires=can0.service
 After=can0.service
+# Khởi động sau khi có giờ hệ thống. Chỉ xếp thứ tự, KHÔNG chờ NTP đồng bộ thật, vì systemd-time-wait-sync đang tắt.
+# Đừng bật dịch vụ đó: lúc demo bằng hotspot không có Internet, gateway sẽ chờ mãi không chạy.
+Wants=time-sync.target
+After=time-sync.target
 
 [Service]
 User=nmt
