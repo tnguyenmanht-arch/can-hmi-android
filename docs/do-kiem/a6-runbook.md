@@ -48,14 +48,15 @@ Ra `no` thì **dừng**: chờ Jetson có Internet và đồng bộ giờ rồi 
 
 ## 2. Lượt A — hotspot 15 phút
 
-### A1. Khoá đồng hồ Jetson, dừng dịch vụ — T, **sudo**
+### A1. Khoá đồng hồ Jetson, dừng dịch vụ — T, **sudo** — làm sớm, trước A3 khoảng 10 phút
 Trên Jetson (`ssh nmt@192.168.1.8`):
 ```bash
 sudo timedatectl set-ntp false
 sudo systemctl stop can-gateway
 ```
 - Tắt NTP vì hotspot tắt xong Jetson có Internet lại, NTP sẽ chỉnh giờ ngay trước lúc đo lệch lần "sau".
-- Phải chạy gateway tay, vì bản dịch vụ **không có `--perf-log`** và **giờ của nó sai** (09/12 sai 17 giờ).
+- Phải chạy gateway tay, vì bản dịch vụ **không có `--perf-log`** và **giờ của nó sai** (09/12 sai 17,2 giờ, 10/12 sai 11,4 giờ).
+- Làm sớm vì tắt NTP **không dừng ngay** lần chỉnh đang dở: Jetson còn kéo đồng hồ về từ từ thêm vài phút (10/12: bắt gặp đang kéo, lệch đổi 35 ms trong 5 phút). A3 sẽ báo khi nào yên.
 
 ### A2. Chạy gateway và candump — C hoặc T
 Trên Jetson:
@@ -77,7 +78,9 @@ Trên laptop:
 ```powershell
 & $py analyze_perf.py --measure-offset --ssh $J --save $out\truoc.json
 ```
-**Đạt khi sai số ≤ ±10 ms.** Hơn thì chạy lại lệnh này.
+**Đạt khi có đủ hai điều**, thiếu thì chạy lại lệnh này:
+- Sai số ≤ ±10 ms (thử 10/12: khoảng ±4–5 ms).
+- Dòng cuối là "Đồng hồ Jetson đã yên". Nếu là "CHƯA ĐO ĐƯỢC" thì chờ đúng số phút nó ghi. **Chưa yên thì chưa sang A4.**
 
 ### A4. Bật hotspot, tự tắt sau 15 phút — T, **sudo**
 Trên Jetson:
@@ -148,18 +151,19 @@ $f = (& $adb shell ls -t $P | Select-Object -First 1).Trim()
 
 ---
 
-## 4. Dọn dẹp — T, **sudo** — đừng quên
+## 4. Trả lại như cũ — T, **sudo** — đừng quên
 
-Trên Jetson, **đúng thứ tự**:
-```bash
-sudo timedatectl set-ntp true
-timedatectl show -p NTPSynchronized --value      # chờ ra "yes" (gõ lại vài lần)
-sudo systemctl start can-gateway
-systemctl is-active can-gateway                  # phải ra: active
-```
-Bật NTP trước, vì gateway lấy giờ lúc khởi động. Điện thoại: **bật lại "Ngày giờ tự động"**.
+Làm cuối buổi, **kể cả khi dừng giữa chừng**. Đúng thứ tự:
 
-Dừng giữa chừng sau lượt A cũng phải làm mục này.
+| # | Ở đâu | Việc |
+|---|---|---|
+| 1 | Jetson | `sudo timedatectl set-ntp true` |
+| 2 | Jetson | `timedatectl show -p NTPSynchronized --value` — gõ lại tới khi ra `yes` |
+| 3 | Điện thoại | Bật lại **"Ngày giờ tự động"**, và tiết kiệm pin nếu đã tắt |
+| 4 | Jetson | `sudo systemctl start can-gateway` |
+| 5 | Jetson | `systemctl is-active can-gateway` — phải ra `active` |
+
+Bước 2 phải xong trước bước 4, vì gateway trên Jetson lấy giờ một lần lúc khởi động.
 
 ---
 
@@ -241,6 +245,7 @@ Ghi kèm: ngày giờ, bản app (release / debug, commit), khoảng cách đi�
 | `Không đo được: ... no devices` | Cắm lại cáp, bấm cho phép gỡ lỗi USB trên điện thoại |
 | `Không đo được: ssh: ...` | `ssh $J date` xem có vào được không; IP Jetson có thể đã đổi (xem trong router) |
 | Gateway không chạy, log báo cổng 8765 đang dùng | Dịch vụ chưa dừng: làm lại A1 |
+| Trên 20 phút mà A3 vẫn "CHƯA ĐO ĐƯỢC" | NTP chưa tắt: `timedatectl show -p NTP --value` phải ra `no`; ra `yes` thì làm lại A1 |
 | Một ECU không `ok` ở A2 | Kiểm nguồn và dây bus. **Không đo** khi thiếu ECU |
 | App không nối được hotspot | Kiểm đã giữ kết nối Wi-Fi chưa; Logcat lọc `WsTransport` |
 | Hết 15 phút mà không ssh được Jetson | Chờ thêm 1 phút; vẫn không thì gõ trên Jetson: `sudo nmcli con up TTTB` |

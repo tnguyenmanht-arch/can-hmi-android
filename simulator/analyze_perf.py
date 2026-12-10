@@ -359,6 +359,14 @@ def measure_offset_jetson(ssh_host, save=None, adb=None):
     point, ph, je = clock_offset.measure(ssh_host, adb)
     print(f"RTT nhỏ nhất: Jetson (ssh) {je.rtt:.1f} ms, điện thoại (adb) {ph.rtt:.1f} ms")
     print(f"Lệch đồng hồ điện thoại − Jetson: {point.offset_ms:.1f} ms (sai số ≤ ±{point.err_ms:.1f} ms)")
+    slew = clock_offset.jetson_slew(ssh_host)
+    if slew is None:
+        print("CẢNH BÁO: không đọc được trạng thái chỉnh giờ của Jetson")
+    elif slew.wait_s:
+        print(f"CHƯA ĐO ĐƯỢC: Jetson đang tự chỉnh giờ, còn {abs(slew.left_ms):.1f} ms. "
+              f"Chờ {max(1, math.ceil(slew.wait_s / 60))} phút rồi đo lại")
+    else:
+        print("Đồng hồ Jetson đã yên")
     if save:
         clock_offset.save_point(save, point)
         print(f"Đã ghi {save}")

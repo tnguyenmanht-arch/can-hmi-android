@@ -48,7 +48,7 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 | `analyze_perf.py` | Phân tích log hiệu năng đường truyền Q9, Q8b của app (và của gateway nếu có), xem mục 12 |
 | `clock_offset.py` | Đo lệch đồng hồ điện thoại − Jetson (ssh + adb), bù trôi; gọi qua `analyze_perf.py --measure-offset --ssh` |
 | `a6_latency.py` | Trễ bus → app (phần bus → app của Q4, M-03): ghép candump + `gw.csv` + log app theo `seq` |
-| `test_clock_offset.py`, `test_a6_tools.py` | Unit test của ba file trên (21 + 25 test, chỉ dùng `unittest`) |
+| `test_clock_offset.py`, `test_a6_tools.py` | Unit test của ba file trên (28 + 25 test, chỉ dùng `unittest`) |
 
 ## 3. Cài đặt (Windows, PowerShell)
 

@@ -6,13 +6,14 @@ Không cần Jetson, điện thoại hay mạng.
 
 import random
 import sys
+import math
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
 from clock_offset import (OffsetLine, OffsetPoint, Sample, best, combine, load_line, parse_ms,
-                          sample_remote, save_point)
+                          parse_slew, sample_remote, save_point)
 
 
 def ask(true_offset, go, back, t1=1000.0):
@@ -42,8 +43,42 @@ class TestSample(unittest.TestCase):
 
     def test_doc_dong_date(self):
         self.assertEqual(parse_ms("1796874680617\n"), 1796874680617)
-        for bad in ("", "1796874680", "1796874680%3N", "date: not found", "179687468061N"):
+        for bad in ("", "1796874680", "1796874680%3N", "date: not found", "179687468061N",
+                    "1796876255.2851", "1796876255.", ".285143"):
             self.assertIsNone(parse_ms(bad), bad)
+
+    def test_EPOCHREALTIME_dau_cham_va_dau_phay(self):
+        self.assertAlmostEqual(parse_ms("1796876255.285143\r\n"), 1796876255285.143, places=3)   # Android
+        self.assertAlmostEqual(parse_ms("1796876241,499680\n"), 1796876241499.680, places=3)     # Jetson
+        self.assertAlmostEqual(parse_ms("1796876241.000005"), 1796876241000.005, places=3)        # số 0 đứng đầu
+
+
+class TestSlew(unittest.TestCase):
+    # Số thật đọc trên Jetson 10/12/2026
+    def test_so_that_tren_Jetson(self):
+        s = parse_slew("8193 -15341034 5\n")
+        self.assertAlmostEqual(s.left_ms, -15.341034)
+        self.assertEqual(s.tau_s, 128)
+
+    def test_giam_dung_nhu_da_do(self):
+        # 12,413 ms → 55,3 s sau đo được 8,064 ms; cùng công thức mũ dùng để tính thời gian chờ
+        s = parse_slew("8193 -12413000 5")
+        self.assertAlmostEqual(abs(s.left_ms) * math.exp(-55.3 / s.tau_s), 8.064, delta=0.02)
+        self.assertAlmostEqual(s.wait_s, 128 * math.log(12.413), places=3)
+
+    def test_con_duoi_1ms_la_yen(self):
+        self.assertEqual(parse_slew("8193 999000 5").wait_s, 0)
+        self.assertGreater(parse_slew("8193 1001000 5").wait_s, 0)
+
+    def test_don_vi_micro_giay_khi_khong_co_co_NANO(self):
+        self.assertAlmostEqual(parse_slew("1 -15341 5").left_ms, -15.341)
+
+    def test_nhan_khong_keo_dan_thi_yen(self):
+        self.assertEqual(parse_slew("64 -15341034 5").wait_s, 0)
+
+    def test_sai_dang_thi_None(self):
+        for bad in ("", "python3: not found", "8193 5"):
+            self.assertIsNone(parse_slew(bad), bad)
 
 
 class TestCombine(unittest.TestCase):

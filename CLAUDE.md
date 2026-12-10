@@ -138,7 +138,7 @@ Giao diện thiết kế cho **màn hình nằm ngang**, co giãn theo kích th�
 - Package / applicationId: `vn.edu.hust.canhmi`. minSdk 26, targetSdk 36, compileSdk `release(37)`, Kotlin DSL + version catalog (`gradle/libs.versions.toml`).
 - Phiên bản do mẫu Android Studio sinh ra (as of 2026-10-23): Gradle wrapper 9.3.1, AGP 9.1.1 (Kotlin tích hợp sẵn trong AGP, nên không có plugin `kotlin-android`), plugin Kotlin Compose 2.2.10, JDK toolchain 21, Compose BOM 2024.09.00, core-ktx 1.19.0, activity-compose 1.13.0, lifecycle 2.11.0.
 - Lưu ý: Compose BOM 2024.09.00 cũ hơn nhiều so với các thư viện khác. Chưa đổi; nếu gặp lỗi liên quan Compose thì báo Thắng trước khi nâng.
-- Máy thật: Samsung SM-A576B, Android 16 (API 36.1), arm64.
+- Máy thật: Samsung SM-A576B, Android 17 (API 37, đọc trên máy 2026-12-10), arm64.
 - Máy ảo có sẵn: "Myphone" (Android 10, API 29), "Google Car on x86_64 emulator" (Android 14 Automotive).
 
 ## 7. Thư mục
