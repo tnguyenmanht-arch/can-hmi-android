@@ -1,14 +1,20 @@
-# A6 — các mục kiểm thủ công: Q1, Q7, Q2, Q3 và T1–T10
+# A6 — tổng kết kiểm thử: Q1–Q9 và T1–T10
 
-Lập ngày 10/12/2026.
+Lập ngày 10/12/2026. Số đo Q8b, Q9 và M-03: `a6-ket-qua-1012.md`. Các điểm khác với đề xuất: `dacn-co-so-thong-so.md` mục 5.
 
-| Mục | Tình trạng |
-|---|---|
-| **Q1** màu, ký hiệu | **Đạt** sau khi sửa ký hiệu đèn cốt, đèn pha (nhánh `fix/ui-r121`) |
-| **Q7** tương phản | **Đạt**: mọi chữ và 8/8 trường hợp đèn báo, cả ngày và đêm |
-| **Q2** nhịp nháy | Chưa đo, cần Thắng quay video (mục 3) |
-| **Q3** đọc trong một lần liếc | Chưa thử, cần 1–2 người (mục 4). Mức đạt đã duyệt: ≥ 27/30 |
-| **T1–T10** | Đạt 3 · một phần 4 · chưa làm 3 (mục 5) |
+| Mục | Kết quả | Cơ sở |
+|---|---|---|
+| **Q1** màu, ký hiệu | **Đạt** | Đối chiếu R121, sau khi sửa đèn cốt, đèn pha (mục 1) |
+| **Q2** nhịp nháy | Chưa đo | Cần Thắng quay màn hình (mục 3) |
+| **Q3** đọc trong một lần liếc | **Không thực hiện** với người thử | Thay bằng phân tích thiết kế (mục 4). Hai chữ nhỏ hơn mức khuyến nghị |
+| **Q4** trễ tới màn hình | **Đạt theo ước lượng**: 46 ms và 86 ms | Chưa đo trực tiếp bằng camera (mục 5) |
+| **Q5** hiện "không có dữ liệu" | **Đạt theo đối chiếu** | Log và kết quả ĐAKS (mục 6.1) |
+| **Q6** độ mượt | **Đạt** | Đo 22/11 |
+| **Q7** tương phản | **Đạt** | Đo trên ảnh chụp màn hình (mục 2) |
+| **Q8** khoá cửa | Q8b **đạt** (đo); Q8a **đạt theo ước lượng** | 82 lệnh; mục 5 |
+| **Q9** đường truyền | Q9a, c, d **đạt**; **Q9b không đạt** (117,7 ms) | Đo 10/12 |
+
+**T1–T10:** đạt 5 (một mục theo ước lượng, một mục theo đối chiếu) · một phần 4 · không thực hiện 1 (mục 7).
 
 ---
 
@@ -113,84 +119,103 @@ Kiểm thêm khi xem video:
 
 ---
 
-## 4. Q3 — thử đọc trong một lần liếc 1,5 giây
+## 4. Q3 — đọc trong một lần liếc
 
-Bản rút gọn của NHTSA 2013 (che mắt theo ISO 16673, mở 1,5 s / che 1,5 s; xem `dacn-co-so-thong-so.md` mục Q3). **1–2 người là quá ít so với 24 người của NHTSA, kết quả chỉ mang tính chỉ báo.**
+**Không thực hiện: NHTSA 2013 cần ≥ 24 người thử** (đạt khi ≥ 21/24 người), đồ án không có đủ người (Thắng quyết 10/12). Trong đề xuất, T8 là mục tuỳ chọn. Thay bằng phân tích thiết kế dưới đây. Phân tích **không chứng minh** được người lái đọc kịp, nên không kết luận Q3 đạt hay không đạt.
 
-### 4.1. Chuẩn bị
-
-- **Người thử:** 1–2 người, tốt nhất là chưa quen app. Thắng điều khiển xe, không làm người thử.
-- **Đo 1,5 giây:** mở app máy đếm nhịp (metronome) trên máy khác, đặt **40 nhịp/phút**; mỗi nhịp đúng 1,5 giây.
-- Một tấm bìa che điện thoại. Điện thoại cách mắt khoảng 70 cm.
-- Giải thích trước cho người thử ba câu hỏi và cho xem màn hình một lần.
-
-### 4.2. Phần 1: đọc thông tin (10 lần)
-
-Mỗi lần: Thắng chỉnh xe theo cột "Đặt xe" → nhấc bìa ở một nhịp, che lại ở nhịp kế → hỏi **"Tốc độ bao nhiêu? Số nào? Có cảnh báo không?"** → nhìn app ghi số thật.
-
-Tốc độ tính đúng khi lệch không quá **5 km/h**, vì xe vẫn đổi tốc độ trong lúc đọc. Có cảnh báo = mở một cửa khi xe chạy trên 3 km/h (dải đỏ).
-
-**Người thử 1:** …………………… **Ngày:** ……………
-
-| Lần | Đặt xe | Tốc độ: thật / đọc | Số: thật / đọc | Cảnh báo: thật / đọc | Số câu đúng (0–3) |
-|---|---|---|---|---|---|
-| 1 | P, 0 km/h | | | | |
-| 2 | D, ~30 | | | | |
-| 3 | D, ~60, **mở cửa** | | | | |
-| 4 | R, ~10 | | | | |
-| 5 | D, ~90 | | | | |
-| 6 | D, ~45, **mở cửa** | | | | |
-| 7 | N, 0 km/h | | | | |
-| 8 | R, ~8, **mở cửa** | | | | |
-| 9 | D, ~110 | | | | |
-| 10 | D, ~20, **mở cửa** | | | | |
-| | | | | **Tổng** | **/30** |
-
-**Người thử 2:** …………………… **Ngày:** …………… (làm theo thứ tự ngược lại)
-
-| Lần | Đặt xe | Tốc độ: thật / đọc | Số: thật / đọc | Cảnh báo: thật / đọc | Số câu đúng (0–3) |
-|---|---|---|---|---|---|
-| 1 | D, ~20, **mở cửa** | | | | |
-| 2 | D, ~110 | | | | |
-| 3 | R, ~8, **mở cửa** | | | | |
-| 4 | N, 0 km/h | | | | |
-| 5 | D, ~45, **mở cửa** | | | | |
-| 6 | D, ~90 | | | | |
-| 7 | R, ~10 | | | | |
-| 8 | D, ~60, **mở cửa** | | | | |
-| 9 | D, ~30 | | | | |
-| 10 | P, 0 km/h | | | | |
-| | | | | **Tổng** | **/30** |
-
-**Đạt khi ≥ 27/30 câu đúng** (Thắng duyệt 10/12, không đổi sau khi có kết quả). Mượn tỉ lệ của NHTSA 2013: ≥ 21/24 người = 87,5 %, nhân 30 câu ra 26,25, làm tròn lên 27.
-
-### 4.3. Phần 2: thao tác khoá cửa (3 lần)
-
-Xe đứng yên. Nhấc bìa một nhịp, che một nhịp, lặp lại. Người thử chỉ được nhìn lúc mở, bấm Khoá hoặc Mở khoá tới khi thấy trạng thái đổi. Đếm **số lần mở bìa**.
-
-**Đạt khi ≤ 6 lần mở** (6 × 1,5 s = 9 s, giới hạn TSOT của NHTSA).
-
-| Lần | Người 1: số lần mở | Người 2: số lần mở |
+| Yếu tố | Thiết kế của app | Nhận xét |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| Số thông tin | 3 thông tin chính: tốc độ, số, cảnh báo. Còn lại (pin, điện áp, vòng quay, khoá, hình xe) là phụ, chữ nhỏ hoặc mờ hơn | Tốt |
+| Vùng bố cục | 6 vùng cố định: đèn báo, tốc độ, hình xe + khoá, số, pin, dải cảnh báo. Một trang, không cuộn | Tốt: mỗi thông tin luôn ở một chỗ |
+| Tương phản (Q7) | Tốc độ 13,2:1, số 12,6:1, dải cảnh báo ≥ 10,9:1 | Đạt (cần ≥ 7:1) |
+| Dải cảnh báo | Mỗi lúc **một** nội dung. Vàng luân phiên 3 s, dài hơn một lần liếc 2 s. Đỏ hiện ngay, không luân phiên | Tốt |
+| Thao tác | Khoá cửa: một lần bấm, một nút | Tốt |
+| **Cỡ chữ** | Tốc độ đủ lớn; **số và dải cảnh báo nhỏ hơn mức khuyến nghị** | **Chưa đạt hết**, xem dưới |
+
+**Cỡ chữ** so với FAA HFDS (thông tin quan trọng ≥ 16′, nên 22–24′). Chiều cao chữ hoa đo trên ảnh chụp ở mục 2, đổi ra mm theo 383 điểm ảnh/inch của SM-A576B:
+
+| Chữ | Cỡ | Cao | Góc nhìn ở 70 cm | Đạt ≥ 16′? | Đạt khi mắt cách tối đa |
+|---|---|---|---|---|---|
+| Tốc độ | 64 sp | 8,7 mm | 42,9′ | **Đạt** | 188 cm |
+| Số P R N D | 24 sp | 3,2 mm | 15,9′ | Thiếu 0,1′ | 70 cm |
+| **Dải cảnh báo** | 15 sp | 2,0 mm | **9,8′** | **Không** | **43 cm** |
+
+Muốn đạt ở 70 cm thì chữ dải cảnh báo phải khoảng 25 sp, và phải rút ngắn câu dài nhất ("Mất kết nối gateway — …"). Chưa sửa.
 
 ---
 
-## 5. T1–T10 (đề xuất ĐACN mục 8)
+## 5. Q4 và Q8a — ước lượng cận trên
+
+**Ước lượng, chưa đo trực tiếp bằng camera** (Thắng quyết 10/12: không làm buổi camera).
+
+**Công thức:** trễ tới màn hình = trễ bus → app (p95, lượt A ngày 10/12) + 2 khung hình. Một khung lấy p95 của Q6 là 17 ms, nên 2 khung = 34 ms.
+
+| Yêu cầu | Bus → app (đo) | Vẽ (2 khung) | Tổng | Ngưỡng | Kết luận |
+|---|---|---|---|---|---|
+| Q4a cảnh báo, đèn báo | 11,8 ms | 34 ms | **45,8 ms** | 100 ms | **Đạt theo ước lượng** |
+| Q4b giá trị chu kỳ | 51,5 ms | 34 ms | **85,5 ms** | 150 ms | **Đạt theo ước lượng** |
+| Q8a phản hồi tại chỗ khi bấm khoá | 0 (app tự đổi, không qua bus) | 34 ms | **34 ms** | 100 ms | **Đạt theo ước lượng** |
+
+**Kết luận có chắc không:** phần vẽ phải trên **5 khung** (khoảng 88 ms) thì Q4 mới vượt ngưỡng, trong khi ngân sách trễ ở `dacn-co-so-thong-so.md` dự tính 1–3 khung.
+
+Hạn chế:
+- Chưa gồm độ trễ của tấm màn hình và của lớp cảm ứng.
+- Cộng hai số p95 không cho đúng p95 của tổng; số bus → app có sai số ± 4,2 ms.
+- p95 của Q6 đo ngày 22/11, khi máy còn Android 16.
+- Q4b tính cho **con số**. Cung đồng hồ chạy mượt thêm 100 ms theo thiết kế.
+
+---
+
+## 6. T4 và T10 — đối chiếu
+
+Không làm buổi đo riêng (Thắng quyết 10/12). "ĐAKS" là `docs/ket-qua-kiem-thu.md` của repo `can-ecu-network` (`907295f`).
+
+### 6.1. T4 — phát hiện mất dữ liệu (Q5)
+
+| Trường hợp | Số đo | Ước lượng tới màn hình | Ngưỡng Q5 | Nguồn |
+|---|---|---|---|---|
+| Mất ECU2 (timeout 100 ms) | Gateway báo `null` sau khung hợp lệ cuối 101–106 ms, **4 lần** | 106 + 11 (Wi-Fi) + 34 (vẽ) = **151 ms** | 250 ms | ĐAKS **E7**, log `20261209_b4*`; tính lại 10/12 |
+| Mất gateway hoặc Wi-Fi (500 ms) | App báo mất sau gói cuối 502–546 ms, **5 lần** | 546 + 34 = **580 ms** | 650 ms | Log app 10/12 (`a6-1012/app.csv.gz`, dòng `LINK_DOWN`) |
+| Mất ECU3 (500 ms) | Không đo phía app. ECU1 tự phát hiện sau 500,1–508,8 ms, 20/20 lần | — | 650 ms | ĐAKS **E6** |
+| ECU1 báo lại `PedalLost` | 100,7–110,013 ms, 20 lần (1 lần vượt 13 µs) | — | — | ĐAKS **E6** |
+| Khung sai, giá trị SNA | 18/18 pha đúng, chạy 2 lượt; app không treo | — | — | ĐAKS **E7** |
+| Mất một ECU thì chỉ ô của ECU đó "—"; tắt gateway thì mọi ô "—" sau khoảng 0,5 s; tự nối lại | Đúng, nhìn bằng mắt (giả lập) | — | — | Kiểm **A3**, 13/11 |
+
+**Kết luận T4: đạt theo đối chiếu.** Chưa đủ 20 lần mỗi loại như đề xuất. Thời gian mất ECU3 và ECU1 chưa có số đo phía app, nhưng dùng chung cơ chế với ECU2.
+
+### 6.2. T10 — so sánh ba tầng cảnh báo
+
+| Tầng | Kết quả | Nguồn |
+|---|---|---|
+| **1. ECU3 hành động** | Tự khoá khi qua 15 km/h (15,03 và 15,05 km/h); từ chối mở khi xe chạy nhanh: 4/4 lệnh, và 5 lệnh ngày 10/12 | ĐAKS **E9**; `a6-ket-qua-1012.md` mục 5 |
+| **2. ECU1 cảnh báo tại chỗ** | Mở cửa ở 21,9 km/h: mức Warning có trên bus sau **58 ms** (cần ≤ 200 ms). Buzzer bíp, Thắng nghe. LED PE2 chưa lắp, kiểm bằng bit `ledWarn` | ĐAKS **E2**, **V-06** |
+| **3. App hiển thị lại** | Cùng lần đó, gateway gửi đi sau khoảng 1 ms. Ước lượng tới màn hình **khoảng 104 ms** kể từ lúc cửa mở (58 + 45,8) | Log **E2** `20261209_b5*`; mục 5 |
+
+Tầng 1 và 2 không cần app:
+
+| Bằng chứng | Nguồn |
+|---|---|
+| Wi-Fi tắt 11:53:03 (10/12), app mất kết nối khoảng 6 s: cả 6 loại khung trên bus vẫn đúng chu kỳ (`VehSpeed` cách nhau tối đa 20,3 ms) | Candump lượt A 10/12 |
+| Gateway chỉ gửi được lệnh khoá: 42/42 khung là `0x500`; 8/8 lệnh lạ bị chặn | ĐAKS **E9** (G-05) |
+| Mất ECU3: `DoorWarnLevel` = Unknown, buzzer im; app không hiện đỏ | ĐAKS **V-09** (08/12); thiết kế F6 |
+
+**Kết luận T10: một phần.** Còn thiếu phép thử chính trong đề xuất: **ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu**. Bằng chứng trên chỉ cho thấy bus vẫn chạy; lúc đó không mở cửa. Phép thử mất khoảng 1 phút, nên quay luôn trong video demo.
+
+---
+
+## 7. T1–T10 (đề xuất ĐACN mục 8)
 
 | # | Kiểm gì | Tình trạng | Đã có | Còn thiếu |
 |---|---|---|---|---|
 | T1 | Mỗi tín hiệu hiển thị đúng | **Một phần** | Chạy thử đủ kịch bản giả lập (22/11) và xe thật (08/12). ĐAKS E2: gói gateway khớp bus, 9 094 gói × 25 tín hiệu. 10/12: ảnh màn hình khớp gói gateway (tốc độ, vòng quay, pin, điện áp, số, READY, khoá) | Bảng so từng tín hiệu trên màn hình: pin yếu, cửa, xi-nhan, đèn, dải đỏ |
 | T2 | Quy tắc xếp ưu tiên cảnh báo | **Đạt** | `WarningsTest` 16 unit test; cả bộ 69/69 (09/12) | — |
-| T3 | Độ trễ hiển thị (Q4) | **Một phần** | 10/12: phần bus → app, p95 11,8 ms (cảnh báo), 51,5 ms (chu kỳ) | Camera 240 fps tới màn hình |
-| T4 | Phát hiện mất dữ liệu (Q5) | **Chưa làm** | Thử định tính ở A3 (khoảng 0,5 s). Một mẫu từ log 10/12: hotspot tắt 11:53:03,23 → app báo mất 11:53:03,76 (0,53 s). ĐAKS E6 đo phía ECU1, không phải app | 20 lần mỗi loại: mất một ECU, mất gateway |
+| T3 | Độ trễ hiển thị (Q4) | **Đạt theo ước lượng** | 45,8 ms (cảnh báo), 85,5 ms (chu kỳ); mục 5 | — (không đo bằng camera) |
+| T4 | Phát hiện mất dữ liệu (Q5) | **Đạt theo đối chiếu** | Mất ECU2 khoảng 151 ms, mất gateway khoảng 580 ms; mục 6.1 | — (chưa đủ 20 lần mỗi loại) |
 | T5 | Độ mượt (Q6) | **Đạt** | Bản release 22/11: khung chậm ~9 %, p90 16 ms, 0 khung > 700 ms | Nên đo lại một lần: lúc đó máy còn Android 16, và `dacn-co-so-thong-so.md` hẹn chốt số ở A6 |
 | T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3) |
-| T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T9 xong trên xe thật | T1, T3, T4 trên xe thật; **video demo** |
-| T8 | Đọc trong một lần liếc (Q3) | **Chưa làm** | Phiếu thử (mục 4) | 1–2 người thử |
-| T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang` | Q8a bằng camera (thuộc Q8, không chặn T9) |
-| T10 | So sánh ba tầng cảnh báo | **Chưa làm** | ĐAKS E2: buzzer kêu khi cửa mở lúc chạy (Thắng nghe), bit `ledWarn` đúng | Đo giờ buzzer/LED và app; ngắt Wi-Fi rồi gạt lại. **LED PE2 chưa lắp** |
+| T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T3, T4, T9 dùng số liệu bus thật | **Video demo** (Thắng quay sau) |
+| T8 | Đọc trong một lần liếc (Q3) | **Không thực hiện** | Phân tích thiết kế (mục 4) | — (tuỳ chọn trong đề xuất) |
+| T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang`. Q8a: ước lượng, mục 5 | — |
+| T10 | So sánh ba tầng cảnh báo | **Một phần** | Đối chiếu ĐAKS E2, E9, V-06, V-09; mục 6.2 | Ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu (quay cùng video demo) |
 
-**Gộp buổi:** T3, T4 (xe thật), T7 và T10 cùng cần xe chạy và camera, nên làm chung một buổi.
+**Còn lại của A6:** Q2 (quay màn hình khoảng 5 phút), bảng so tín hiệu của T1, và video demo kèm phép thử ngắt Wi-Fi của T10.
