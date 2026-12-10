@@ -77,7 +77,7 @@ Con số 9 s khớp với 12 s vì mỗi khoảng mở 1,5 s tương ứng 2,0 s
 
 **Không thực hiện: NHTSA 2013 cần ≥ 24 người thử** (Thắng quyết 10/12/2026). Các phương án rút gọn từng dự kiến (5–10 người, hoặc 1–2 người với mức 27/30 câu đúng) đều bỏ, vì cỡ mẫu không đủ để kết luận.
 
-**Thay bằng phân tích thiết kế:** số thông tin, cỡ chữ, vùng bố cục, tương phản (Q7), dải cảnh báo mỗi lúc một nội dung. Kết quả: bốn yếu tố tốt; riêng **cỡ chữ của số và dải cảnh báo nhỏ hơn mức khuyến nghị** khi nhìn từ 70 cm. Chi tiết: `docs/do-kiem/a6-thu-cong.md` mục 4. Phân tích không thay được người thử, nên không kết luận Q3 đạt hay không đạt.
+**Thay bằng phân tích thiết kế:** số thông tin, cỡ chữ, vùng bố cục, tương phản (Q7), dải cảnh báo mỗi lúc một nội dung. Kết quả: các yếu tố đều tốt; riêng chữ số P R N D (15,9′) sát dưới mức khuyến nghị 16′ khi nhìn từ 70 cm. Chữ dải cảnh báo đã tăng lên 25 sp để đạt mức này. Chi tiết: `docs/do-kiem/a6-thu-cong.md` mục 4. Phân tích không thay được người thử, nên không kết luận Q3 đạt hay không đạt.
 
 ### Q4 — Độ trễ hiển thị [S]
 
@@ -207,7 +207,7 @@ Bản đề xuất chưa có số cho cỡ chữ, chỉ dẫn chung "Android for
 
 (1 dp = 1/160 inch = 0,159 mm; sp ≈ dp khi cỡ chữ hệ thống mặc định. Cách Android quy đổi dp chỉ gần đúng với kích thước thật, nên in thử rồi đo bằng thước trên điện thoại thật.)
 
-**Đo trên điện thoại thật (SM-A576B, 10/12/2026):** 1 sp = 0,186 mm chứ không phải 0,159 mm, nên mức tối thiểu 16′ ở 70 cm chỉ cần khoảng **25 sp**. Trong app: tốc độ 64 sp (42,9′, đạt), số P R N D 24 sp (15,9′, thiếu 0,1′), **dải cảnh báo 15 sp (9,8′, không đạt; chỉ đạt khi mắt cách không quá 43 cm)**.
+**Đo trên điện thoại thật (SM-A576B, 10/12/2026):** 1 sp = 0,186 mm chứ không phải 0,159 mm, nên mức tối thiểu 16′ ở 70 cm chỉ cần khoảng **25 sp**. Trong app: tốc độ 64 sp (42,9′, đạt), số P R N D 24 sp (15,9′, thiếu 0,1′), dải cảnh báo **25 sp (16,3′, đạt)**. Trước ngày 10/12 dải dùng 15 sp (9,8′, không đạt), tăng lên theo mức FAA HFDS ở trên.
 
 Đây là ví dụ tốt cho nhãn [S]: không có chuẩn nào ghi "29 sp", nhưng con số suy ra được từ chuẩn và giả thiết ghi rõ.
 

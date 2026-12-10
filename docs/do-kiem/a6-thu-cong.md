@@ -6,7 +6,7 @@ Lập ngày 10/12/2026. Số đo Q8b, Q9 và M-03: `a6-ket-qua-1012.md`. Các đ
 |---|---|---|
 | **Q1** màu, ký hiệu | **Đạt** | Đối chiếu R121, sau khi sửa đèn cốt, đèn pha (mục 1) |
 | **Q2** nhịp nháy | **Đạt**: 89,4 lần/phút | Đo từ video màn hình (mục 3) |
-| **Q3** đọc trong một lần liếc | **Không thực hiện** với người thử | Thay bằng phân tích thiết kế (mục 4). Hai chữ nhỏ hơn mức khuyến nghị |
+| **Q3** đọc trong một lần liếc | **Không thực hiện** với người thử | Thay bằng phân tích thiết kế (mục 4). Chỉ còn chữ số P R N D sát dưới mức khuyến nghị |
 | **Q4** trễ tới màn hình | **Đạt theo ước lượng**: 46 ms và 86 ms | Chưa đo trực tiếp bằng camera (mục 5) |
 | **Q5** hiện "không có dữ liệu" | **Đạt theo đối chiếu** | Log và kết quả ĐAKS (mục 6.1) |
 | **Q6** độ mượt | **Đạt** | Đo 22/11 |
@@ -58,10 +58,10 @@ Ngoài R121, hai chỗ nên xem lại:
 |---|---|---|---|
 | Tốc độ | 13,2:1 | 17,4:1 | **Đạt** |
 | Số đang vào (D) | 12,6:1 | 17,6:1 | **Đạt** |
-| Chữ trên dải cảnh báo đỏ | 11,7:1 | 11,7:1 | **Đạt** (tính) |
-| Chữ trên dải cảnh báo vàng | 10,9:1 | 12,1:1 | **Đạt** (tính) |
+| Chữ trên dải cảnh báo đỏ | 11,7:1 | 11,6:1 | **Đạt** |
+| Chữ trên dải cảnh báo vàng | 10,9:1 | 11,9:1 | **Đạt** |
 
-"Tính": lúc chụp không có cảnh báo nào, nên nền dải được tính bằng cách phủ màu cảnh báo 16 % (đúng như code) lên nền đo trên ảnh. Cách tính này thử với dải không cảnh báo thì lệch số đo thật không quá 1 mức màu trên 255.
+Hai dòng dải cảnh báo đo lại lúc 12:59–13:00 trên cảnh báo thật, sau khi tăng chữ lên 25 sp (mục 4). Trước đó chúng được tính từ màu trong code, và số tính khớp số đo (lệch tối đa 0,2). Số đếm "1/2", "+2" trên dải vẫn là số tính (mục 2.2).
 
 ### 2.2. Chữ thường (≥ 4,5:1)
 
@@ -121,7 +121,7 @@ Ngưỡng theo WCAG 2.1 SC 1.4.11 cho ký hiệu (Thắng quyết 10/12; lý do 
 | Tương phản (Q7) | Tốc độ 13,2:1, số 12,6:1, dải cảnh báo ≥ 10,9:1 | Đạt (cần ≥ 7:1) |
 | Dải cảnh báo | Mỗi lúc **một** nội dung. Vàng luân phiên 3 s, dài hơn một lần liếc 2 s. Đỏ hiện ngay, không luân phiên | Tốt |
 | Thao tác | Khoá cửa: một lần bấm, một nút | Tốt |
-| **Cỡ chữ** | Tốc độ đủ lớn; **số và dải cảnh báo nhỏ hơn mức khuyến nghị** | **Chưa đạt hết**, xem dưới |
+| Cỡ chữ | Tốc độ và dải cảnh báo đủ lớn; số P R N D thiếu 0,1′ | Đạt 2/3, xem dưới |
 
 **Cỡ chữ** so với FAA HFDS (thông tin quan trọng ≥ 16′, nên 22–24′). Chiều cao chữ hoa đo trên ảnh chụp ở mục 2, đổi ra mm theo 383 điểm ảnh/inch của SM-A576B:
 
@@ -129,9 +129,18 @@ Ngưỡng theo WCAG 2.1 SC 1.4.11 cho ký hiệu (Thắng quyết 10/12; lý do 
 |---|---|---|---|---|---|
 | Tốc độ | 64 sp | 8,7 mm | 42,9′ | **Đạt** | 188 cm |
 | Số P R N D | 24 sp | 3,2 mm | 15,9′ | Thiếu 0,1′ | 70 cm |
-| **Dải cảnh báo** | 15 sp | 2,0 mm | **9,8′** | **Không** | **43 cm** |
+| Dải cảnh báo | 25 sp | 3,3 mm | 16,3′ | **Đạt** (trước khi sửa: 15 sp, 9,8′) | 71 cm |
 
-Muốn đạt ở 70 cm thì chữ dải cảnh báo phải khoảng 25 sp, và phải rút ngắn câu dài nhất ("Mất kết nối gateway — …"). Chưa sửa.
+**Dải cảnh báo đã sửa ngày 10/12** (`fix/ui-r121`, `0172a75`): chữ 15 → 25 sp, và rút ngắn hai câu quá dài. Kiểm trên điện thoại, cả đêm và ngày:
+
+| Câu | Chiếm bề ngang dải | Vừa một dòng? |
+|---|---|---|
+| "Cửa trước trái đang mở" (đỏ) | 37 % | **Có** |
+| "Mất kết nối gateway — không có dữ liệu" (vàng) | 61 % | **Có** |
+
+Dấu tiếng Việt không bị cắt. Các câu khác chưa thấy trên máy; unit test giữ mọi câu không quá 48 ký tự. Từ trên xuống: đỏ đêm, đỏ ngày, vàng đêm, vàng ngày.
+
+![Dải cảnh báo chữ 25 sp](a6-dai-canh-bao/dai-25sp.png)
 
 ---
 
