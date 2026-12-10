@@ -201,6 +201,10 @@ Sửa thành 2 mốc theo các ngưỡng thời gian phản hồi kinh điển (
 - **Q8b — trạng thái xác nhận từ ECU3:** ≤ 1,0 s. Ngưỡng 1,0 s = người dùng còn giữ được mạch thao tác.
 - **Ngưỡng báo "không phản hồi":** đặt bằng Q8b = 1,0 s (thay 500 ms trong bảng cảnh báo mục 6). Nếu đo khứ hồi thực tế p99 thấp hơn nhiều thì vẫn giữ 1,0 s, vì đó là giới hạn trải nghiệm, không phải giới hạn mạng.
 
+**Kết quả đo 10/12/2026** (hotspot Jetson, bus CAN thật; chi tiết `docs/do-kiem/a6-ket-qua-1012.md`):
+- **Q8b: đạt.** 82/82 lệnh được ECU3 xác nhận (77 thực hiện, 5 từ chối khi xe chạy), chậm nhất 45 ms. Giữ ngưỡng báo "không phản hồi" 1,0 s như lập luận ở trên.
+- **Q8a: chưa đo**, cần quay camera.
+
 ### Q9 — Hiệu năng đường truyền gateway ↔ app [C] + [S] + [H]
 
 Thêm ngày 2026-11-14 theo góp ý của thầy: đo sâu phần đường truyền, không chỉ trễ đầu–cuối. Q4 đo bằng camera cho biết **tổng** trễ người lái thấy; Q9 tách riêng **phần mạng** để biết trễ và dao động nằm ở đâu.
@@ -227,6 +231,21 @@ Bảng phân rã trễ cần có trong báo cáo (ghép Q4 với Q9):
 Điều kiện đo: gần và xa Jetson (cùng phòng, cách tường), có và không có nhiễu Wi-Fi, 1 và 2 điện thoại cùng nối; so sánh gateway giả trên laptop với gateway trên Jetson. Kết quả trên laptop Windows chỉ là tham khảo, vì đồng hồ hẹn giờ của Windows làm khoảng cách gửi dao động 0–68 ms.
 
 Công cụ: app ghi log thô ra CSV (`PerfLog.kt`), gateway ghi log khi chạy với `--perf-log`, `simulator/analyze_perf.py` tính các chỉ số và kết luận đạt / không đạt.
+
+**Kết quả đo 10/12/2026** — hotspot Jetson 2,4 GHz, 872 s, 17 646 gói, 82 lệnh; gateway trên Jetson, bus CAN thật, app bản release. Chi tiết và dữ liệu: `docs/do-kiem/a6-ket-qua-1012.md`.
+
+| # | Ngưỡng | Đo được | Kết luận |
+|---|---|---|---|
+| Q9a | ≤ 10⁻³ | 0 (0/17 646) | Đạt |
+| Q9b | ≤ 50 ms | **117,7 ms** (bỏ 10 s đầu lúc mới nối: 62,4 ms) | **Không đạt** |
+| Q9c | ≤ 100 ms | 3,9 ms (± 4,2 ms) | Đạt |
+| Q9d | p95 ≤ 1,0 s | 25,0 ms | Đạt |
+| Q9e | ghi số | Khoảng cách gói p99,9 = 115,4 ms, max 207 ms; 10,3 kB/s; nối lại 6,1 s khi hotspot tắt | — |
+
+- Q9b không đạt vì 0,41 % số gói trễ hơn 50 ms (cho phép 0,1 %). Gateway gửi đều (lớn nhất 56 ms), nên trễ sinh ra ở Wi-Fi hoặc điện thoại. **Giữ nguyên ngưỡng.** Ảnh hưởng thực tế nhỏ: 99 % gói dao động dưới 30 ms, app không báo mất dữ liệu nhầm.
+- Ngưỡng mất kết nối: công thức cho 150 ms, nhưng có 6 khoảng trống dài hơn 150 ms trong 872 s, nên **giữ 500 ms**.
+- Phân rã trễ p95: CAN → gateway 0,9 ms (cảnh báo) / 48,6 ms (chu kỳ); gateway → app 11,0 ms; vòng gateway → ECU3 → gateway 13,3 ms.
+- Không đo đối chứng Wi-Fi nhà. Chưa đo các điều kiện xa / gần, nhiễu, 2 điện thoại.
 
 ### Ngưỡng tốc độ 3 km/h và 15 km/h [H]
 

@@ -1,6 +1,6 @@
 # Runbook A6 — buổi đo Q4 / Q8 / Q9 (và M-03 của ĐAKS)
 
-Soạn 10/12/2026. **Chưa chạy.** Kết quả sẽ ghi vào `docs/do-kiem/`.
+Soạn 10/12/2026, đã chạy cùng ngày: kết quả lượt A ở `docs/do-kiem/a6-ket-qua-1012.md` (lượt B không đủ mẫu).
 
 | Lượt | Mạng | Dài | Vai trò |
 |---|---|---|---|
