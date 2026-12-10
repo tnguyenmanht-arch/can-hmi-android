@@ -48,13 +48,18 @@ fun warningsOf(v: VehicleState, lockUi: LockUi): List<Warning> {
     if (!v.connected) {
         // Mất kết nối: mọi tín hiệu đã thành "không có dữ liệu", nên các cảnh báo dựa trên tín hiệu
         // cũng không còn tin được → chỉ báo mất kết nối
-        list += Warning("link", WarnLevel.AMBER, "Mất kết nối gateway — số liệu trên màn hình không còn tin được")
+        list += Warning("link", WarnLevel.AMBER, "Mất kết nối gateway — không có dữ liệu")
     } else {
         // Cửa mở khi xe chạy: lấy ĐÚNG mức ECU1 quyết định (F6), app không tự tính từ cửa + tốc độ.
         // Reminder (xe đứng) chỉ hiện ở đèn báo + hình xe; Unknown / SNA / null → không hiện đỏ.
         if (v.text("DoorWarnLevel") == "Warning") {
             val open = DOOR_NAMES.filter { v.number(it.first) == 1.0 }.map { it.second }
-            val text = if (open.isEmpty()) "Cửa đang mở khi xe chạy" else "Cửa ${open.joinToString(", ")} đang mở"
+            // Cả 4 cửa: không kể tên từng cửa, vì dài quá một dòng của dải (chữ 25 sp)
+            val text = when (open.size) {
+                0 -> "Cửa đang mở khi xe chạy"
+                DOOR_NAMES.size -> "Cả 4 cửa đang mở"
+                else -> "Cửa ${open.joinToString(", ")} đang mở"
+            }
             list += Warning("door", WarnLevel.RED, text)
         }
         // Pin yếu (F4): kèm % pin nếu có

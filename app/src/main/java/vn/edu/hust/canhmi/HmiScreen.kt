@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -352,6 +353,8 @@ private fun GearRow(gear: String?) {
 // Dải cảnh báo dưới cùng (A5, F6): chỉ VẼ theo StripUi; chọn cái nào, luân phiên ra sao do WarningRotator quyết định.
 // Đỏ = cửa mở khi xe chạy (theo DoorWarnLevel của ECU1); hổ phách = các cảnh báo khác; không có thì nền thường, chữ mờ.
 // Góc phải: "1/2" khi luân phiên vàng, "+2" khi đỏ đang che các vàng khác (người lái biết còn cảnh báo).
+// Chữ 25 sp: thông tin quan trọng phải cao ≥ 16 phút góc khi nhìn từ 70 cm (FAA HFDS §5.1.8.10).
+// heightIn (không phải height): người dùng phóng to chữ hệ thống thì dải cao lên theo, chữ không bị cắt.
 @Composable
 private fun WarningStrip(strip: StripUi) {
     val c = LocalDash.current
@@ -364,7 +367,7 @@ private fun WarningStrip(strip: StripUi) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(accent?.copy(alpha = 0.16f) ?: c.card)
             .border(if (strip.level == WarnLevel.RED) 1.5.dp else 1.dp, accent ?: c.cardEdge, shape)
@@ -374,14 +377,14 @@ private fun WarningStrip(strip: StripUi) {
         Text(
             text = strip.text ?: "Không có cảnh báo",
             color = if (accent != null) c.text else c.dim,
-            fontSize = 15.sp,
+            fontSize = 25.sp,
             fontWeight = if (strip.level == WarnLevel.RED) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         strip.counter?.let {
-            Text(it, color = c.dim, fontSize = 14.sp, style = Tabular, modifier = Modifier.padding(start = 12.dp))
+            Text(it, color = c.dim, fontSize = 18.sp, style = Tabular, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }

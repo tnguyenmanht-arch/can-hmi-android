@@ -64,6 +64,33 @@ class WarningsTest {
         assertTrue(warningsOf(car(), LockUi(pending = true)).isEmpty())   // đang xử lý: không phải lỗi
     }
 
+    @Test
+    fun mo_ca_4_cua_thi_dung_cau_ngan() {
+        val w = warningsOf(
+            car("DoorWarnLevel" to "Warning", "DoorFL" to 1.0, "DoorFR" to 1.0, "DoorRL" to 1.0, "DoorRR" to 1.0), noLock
+        )
+        assertEquals("Cả 4 cửa đang mở", w[0].text)
+    }
+
+    @Test
+    fun moi_cau_deu_vua_mot_dong_cua_dai() {
+        // Ở chữ 25 sp, dải trên SM-A576B chứa khoảng 50 ký tự (đã trừ chỗ cho số đếm); lấy 48 để có dư.
+        // Câu dài hơn sẽ bị cắt thành "…" → kiểm ở đây, không đợi tới lúc nhìn màn hình.
+        val maxChars = 48
+        val doors = listOf("DoorFL", "DoorFR", "DoorRL", "DoorRR")
+        val texts = mutableListOf<String>()
+        for (mask in 0..15) {            // mọi tổ hợp 4 cửa
+            val s = doors.mapIndexed { i, d -> d to (if (mask shr i and 1 == 1) 1.0 else 0.0) }
+            texts += warningsOf(car("DoorWarnLevel" to "Warning", *s.toTypedArray()), noLock).map { it.text }
+        }
+        val allLost = listOf("ECU1_VCU", "ECU2_Pedal", "ECU3_Body").associateWith { "timeout" }
+        texts += warningsOf(car("LowBattWarn" to 1.0, "Soc_pct" to 18.0, ecu = allLost), noLock).map { it.text }
+        texts += warningsOf(car(connected = false), noLock).map { it.text }
+        // Ba thông báo lỗi của LockController
+        texts += listOf("Khoá không phản hồi", "Không mở được khi xe đang chạy", "Không gửi được lệnh: chưa kết nối gateway")
+        for (t in texts) assertTrue("Câu quá dài (${t.length} ký tự): $t", t.length <= maxChars)
+    }
+
     // ===== Phần 2: WarningRotator =====
 
     @Test
