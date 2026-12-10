@@ -15,16 +15,21 @@ import time
 now = time.perf_counter
 
 # Giờ hệ thống (ms từ 1/1/1970) độ phân giải cao, dùng cho t_gw_ms và log hiệu năng (Q9).
-# Trên Windows với Python 3.12, time.time() cũng nhảy theo bước khoảng 15,6 ms → đo dao động trễ sai.
-# Cách làm: lấy giờ hệ thống MỘT lần lúc khởi động, sau đó cộng thêm thời gian trôi theo perf_counter.
-# Không theo kịp nếu giờ hệ thống bị chỉnh giữa chừng (NTP nhảy) — chấp nhận được cho một lần đo vài chục phút.
-_WALL0 = time.time()
-_PERF0 = time.perf_counter()
+# - Linux (Jetson): hỏi thẳng time.time(). Đồng hồ này mịn sẵn, và phải hỏi mỗi lần: dịch vụ can-gateway chạy
+#   trước khi Jetson đồng bộ NTP, neo mốc lúc khởi động thì t_gw_ms sai mãi (09/12/2026 sai 17,2 giờ).
+# - Windows, Python 3.12: time.time() nhảy bước khoảng 15,6 ms → đo dao động trễ sai. Phải neo mốc: lấy giờ hệ
+#   thống MỘT lần lúc khởi động rồi cộng thời gian trôi theo perf_counter. Không theo kịp nếu giờ bị chỉnh giữa chừng.
+
+def _make_wall_ms(platform):
+    """Trả về hàm giờ hệ thống hợp với hệ điều hành (tách ra để unit test được cả hai nhánh)."""
+    if platform != "win32":
+        return lambda: int(time.time() * 1000)
+    wall0, perf0 = time.time(), time.perf_counter()
+    return lambda: int((wall0 + (time.perf_counter() - perf0)) * 1000)
 
 
-def wall_ms():
-    """Giờ hệ thống hiện tại, mili giây, mịn tới dưới 1 ms."""
-    return int((_WALL0 + (time.perf_counter() - _PERF0)) * 1000)
+# Giờ hệ thống hiện tại, mili giây (số nguyên)
+wall_ms = _make_wall_ms(sys.platform)
 
 
 def _precise_loop_class():

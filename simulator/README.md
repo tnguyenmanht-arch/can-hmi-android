@@ -49,6 +49,7 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 | `clock_offset.py` | Đo lệch đồng hồ điện thoại − Jetson (ssh + adb), bù trôi; gọi qua `analyze_perf.py --measure-offset --ssh` |
 | `a6_latency.py` | Trễ bus → app (phần bus → app của Q4, M-03): ghép candump + `gw.csv` + log app theo `seq` |
 | `test_clock_offset.py`, `test_a6_tools.py` | Unit test của ba file trên (28 + 25 test, chỉ dùng `unittest`) |
+| `test_timing.py` | Unit test giờ hệ thống `timing.wall_ms()` (4 test) |
 
 ## 3. Cài đặt (Windows, PowerShell)
 
@@ -202,7 +203,7 @@ Trên Jetson dùng `requirements-jetson.txt`, không dùng `requirements.txt`: J
 
 ### Tự chạy khi khởi động (systemd, 08/12/2026)
 
-Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (chép y hệt bản đang chạy trên Jetson):
+Có hai dịch vụ systemd, file nằm ở `simulator/jetson/` (bản đang chạy trên Jetson chưa có hai dòng `time-sync.target` thêm ngày 10/12, sẽ chép sau buổi đo A6):
 - `can0.service`: nạp module `can`, `can_raw`, `mttcan` rồi bật `can0` ở 500 kbit/s (`berr-reporting on`). Loại oneshot.
 - `can-gateway.service`: chạy `gateway.py --interface socketcan --channel can0` bằng user `nmt`, thư mục `/home/nmt/can-hmi-gateway`, dùng `.venv` ở trên. Cần `can0.service` (`Requires=` + `After=`). Nếu gateway chết thì sau 2 s tự chạy lại (`Restart=on-failure`).
 
@@ -316,6 +317,6 @@ Ghi chú:
 - Q9c cần lệch đồng hồ. `--measure-offset` dùng `adb shell date +%s%3N`; điện thoại không hỗ trợ thì đồng bộ cả hai máy với cùng một máy chủ NTP và ghi sai số đồng bộ vào báo cáo.
 - **Gateway chạy trên Jetson:** lệch phải tính so với Jetson, đo trước và sau lượt:
   `analyze_perf.py --measure-offset --ssh nmt@192.168.1.8 --save truoc.json`, rồi phân tích với `--offset-file truoc.json sau.json`. Các bước đầy đủ: `docs/do-kiem/a6-runbook.md`.
-- **Không đo Q9c với gateway chạy bằng dịch vụ:** nó lấy giờ một lần lúc Jetson khởi động, khi NTP chưa đồng bộ, nên `t_gw_ms` có thể sai hàng giờ (log 09/12: sai 17,2 giờ). Chạy tay sau khi Jetson đã đồng bộ giờ.
+- **Không đo Q9c với gateway chạy bằng dịch vụ khi Jetson còn `timing.py` cũ:** bản đó lấy giờ một lần lúc khởi động, khi NTP chưa đồng bộ, nên `t_gw_ms` có thể sai hàng giờ (log 09/12: sai 17,2 giờ). Chạy tay sau khi Jetson đã đồng bộ giờ. Đã sửa trong repo ngày 10/12 (`wall_ms()` trên Linux hỏi thẳng giờ hệ thống), **chưa chép lên Jetson**.
 - **Log có đổi mạng giữa chừng:** `--list-segments` xem các đoạn kết nối, `--segments 1` để chỉ tính đoạn cần. Không chọn thì Q9b vẫn đúng (tính riêng từng đoạn) nhưng các số khác trộn nhiều mạng.
 - Đã chạy thử trên Linux với client giả đóng vai app (80 s, 52 lệnh): mọi chỉ số tính ra hợp lý. Đã chạy thử với app thật 14/11/2026; buổi đo chính thức (A6) chưa làm.
