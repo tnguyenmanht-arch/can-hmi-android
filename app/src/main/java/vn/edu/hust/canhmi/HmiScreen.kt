@@ -1,5 +1,6 @@
 package vn.edu.hust.canhmi
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 // ===== Màn hình HMI (A4) =====
@@ -76,6 +79,14 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
     var nightOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val night = nightOverride ?: systemNight
     val c = if (night) NightColors else DayColors
+
+    // Màu đồng hồ + biểu tượng trên thanh trạng thái của Android: ban ngày nền sáng → biểu tượng tối, ban đêm ngược lại.
+    // Phải tự đặt, vì Android chỉ biết chế độ tối của cả máy, không biết nút ngày/đêm riêng của app.
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, night) {
+        val window = activity?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night
+    }
 
     // Nhịp nháy xi-nhan (1,5 Hz) tính MỘT lần ở đây rồi truyền xuống, để mũi tên trên hàng đèn báo
     // và đèn xi-nhan trên hình xe luôn nháy cùng nhịp
@@ -217,7 +228,15 @@ private fun PowerPanel(socText: String, socFraction: Float?, lowBattery: Boolean
             modifier = Modifier.weight(1f)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(socText, color = c.text, fontSize = 48.sp, fontWeight = FontWeight.Bold, style = Tabular)
+                // Dấu % cỡ nhỏ: nếu cùng cỡ 48 sp thì "100 %" đè lên nhãn 25 và 75 của cung (thấy ở A6, 10/12)
+                Row {
+                    Text(socText, color = c.text, fontSize = 48.sp, fontWeight = FontWeight.Bold, style = Tabular,
+                        modifier = Modifier.alignByBaseline())
+                    if (socText != NO_DATA) {
+                        Text("%", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.alignByBaseline())
+                    }
+                }
                 Text("pin", color = c.dim, fontSize = 16.sp)
             }
         }

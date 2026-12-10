@@ -36,7 +36,7 @@ data class DashUi(
     // Ô vòng quay + pin
     val rpmText: String = NO_DATA,          // "3360" (trị tuyệt đối, lùi cũng dương)
     val rpmFraction: Float? = null,
-    val socText: String = NO_DATA,          // "78 %"
+    val socText: String = NO_DATA,          // "78" — dấu % do màn hình vẽ riêng, cỡ nhỏ
     val socFraction: Float? = null,
     val voltageText: String = NO_DATA,      // "371,8 V"
     // Số P R N D: số VCU thực sự vào (GearActual), null = không có dữ liệu
@@ -70,7 +70,7 @@ fun toDashUi(v: VehicleState): DashUi {
         speedFraction = speed?.let { fraction(it, SPEED_GAUGE_MAX) },
         rpmText = rpm?.let { it.roundToInt().toString() } ?: NO_DATA,
         rpmFraction = rpm?.let { fraction(it, RPM_GAUGE_MAX) },
-        socText = soc?.let { "${it.roundToInt()} %" } ?: NO_DATA,
+        socText = soc?.let { it.roundToInt().toString() } ?: NO_DATA,
         socFraction = soc?.let { fraction(it, 100f) },
         voltageText = volt?.let { String.format(VI, "%.1f V", it) } ?: NO_DATA,
         gear = v.text("GearActual")?.takeIf { it in setOf("P", "R", "N", "D") },
