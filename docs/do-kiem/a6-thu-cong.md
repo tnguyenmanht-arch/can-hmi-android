@@ -5,7 +5,7 @@ Lập ngày 10/12/2026. Số đo Q8b, Q9 và M-03: `a6-ket-qua-1012.md`. Các đ
 | Mục | Kết quả | Cơ sở |
 |---|---|---|
 | **Q1** màu, ký hiệu | **Đạt** | Đối chiếu R121, sau khi sửa đèn cốt, đèn pha (mục 1) |
-| **Q2** nhịp nháy | Chưa đo | Cần Thắng quay màn hình (mục 3) |
+| **Q2** nhịp nháy | **Đạt**: 89,4 lần/phút | Đo từ video màn hình (mục 3) |
 | **Q3** đọc trong một lần liếc | **Không thực hiện** với người thử | Thay bằng phân tích thiết kế (mục 4). Hai chữ nhỏ hơn mức khuyến nghị |
 | **Q4** trễ tới màn hình | **Đạt theo ước lượng**: 46 ms và 86 ms | Chưa đo trực tiếp bằng camera (mục 5) |
 | **Q5** hiện "không có dữ liệu" | **Đạt theo đối chiếu** | Log và kết quả ĐAKS (mục 6.1) |
@@ -14,7 +14,7 @@ Lập ngày 10/12/2026. Số đo Q8b, Q9 và M-03: `a6-ket-qua-1012.md`. Các đ
 | **Q8** khoá cửa | Q8b **đạt** (đo); Q8a **đạt theo ước lượng** | 82 lệnh; mục 5 |
 | **Q9** đường truyền | Q9a, c, d **đạt**; **Q9b không đạt** (117,7 ms) | Đo 10/12 |
 
-**T1–T10:** đạt 5 (một mục theo ước lượng, một mục theo đối chiếu) · một phần 4 · không thực hiện 1 (mục 7).
+**T1–T10:** đạt 6 (một mục theo ước lượng, một mục theo đối chiếu) · một phần 3 · không thực hiện 1 (mục 7).
 
 ---
 
@@ -90,32 +90,23 @@ Ngưỡng theo WCAG 2.1 SC 1.4.11 cho ký hiệu (Thắng quyết 10/12; lý do 
 
 ---
 
-## 3. Q2 — nhịp nháy xi-nhan (90 ± 30 lần/phút)
+## 3. Q2 — nhịp nháy xi-nhan (90 ± 30 lần/phút, UN ECE R48)
 
-**Thắng cần làm:** khoảng 5 phút.
+**Kết quả: đạt.** Đo ngày 10/12 từ hai video quay màn hình điện thoại (`adb screenrecord`, 25 s mỗi bên, xi-nhan gạt suốt).
 
-1. Bật quay màn hình của điện thoại (Samsung, 60 fps) hoặc lấy máy thứ hai quay ở 60 fps.
-2. Mở app. Gạt xi-nhan **trái**, giữ **20 giây**, rồi tắt.
-3. Lặp lại với xi-nhan **phải**.
-4. Mở video, xem từng khung (VLC: phím `E`). Ghi:
-   - **N** = số lần đèn **chuyển từ tắt sang sáng**;
-   - **t đầu, t cuối** = thời điểm của lần sáng đầu tiên và cuối cùng (giây).
+| | Trái | Phải | Ngưỡng |
+|---|---|---|---|
+| Số lần sáng | 37 | 37 | — |
+| **Nhịp nháy** | **89,4 lần/phút** (1,49 Hz) | **89,4 lần/phút** (1,49 Hz) | 60–120 |
+| Nhịp tính riêng từng chu kỳ | 87,0–92,4 | 86,8–92,8 | 60–120 |
+| Thời gian sáng mỗi nhịp, trung bình (min–max) | 336 ms (316–355) | 336 ms (316–357) | — |
+| Thời gian tắt mỗi nhịp, trung bình (min–max) | 335 ms (315–353) | 336 ms (314–354) | — |
 
-**Công thức:** nhịp = 60 × (N − 1) ÷ (t cuối − t đầu). Trừ 1 vì N lần sáng chỉ có N − 1 khoảng.
+- Trung bình khoảng 336 ms, hơn 333 ms trong code vì màn hình 60 Hz chỉ đổi được mỗi 16,7 ms. Các nhịp dao động khoảng ± 20 ms cũng do vậy.
+- Mũi tên trên hàng đèn báo và đèn trên hình xe **đổi trong cùng một khung** ở mọi nhịp.
+- Không có trong video: tắt cần gạt thì đèn có tắt ngay không.
 
-| Bên | N | t đầu (s) | t cuối (s) | Nhịp (lần/phút) | Đạt (60–120)? |
-|---|---|---|---|---|---|
-| Trái | | | | | |
-| Phải | | | | | |
-
-Dự kiến khoảng 90 lần/phút (N ≈ 30): code đảo trạng thái mỗi 333 ms.
-
-Kiểm thêm khi xem video:
-
-| Kiểm | Kết quả |
-|---|---|
-| Mũi tên trên hàng đèn báo và đèn trên hình xe nháy cùng nhịp | |
-| Tắt cần gạt thì đèn tắt ngay, không sáng kẹt | |
+**Cách đo:** `simulator/q2_blink.py` lấy độ sáng trung bình quanh mũi tên ở từng khung, tìm lúc đổi tắt ↔ sáng. `screenrecord` chỉ ghi khung khi màn hình đổi nên khung không đều; vì vậy dùng **thời điểm thật** ghi kèm từng khung. Nhịp = 60 × (N − 1) ÷ (lần sáng cuối − lần sáng đầu). Khoảng trước lần đổi đầu tiên không tính. Video và độ sáng từng khung: `docs/do-kiem/a6-q2/`.
 
 ---
 
@@ -199,7 +190,7 @@ Tầng 1 và 2 không cần app:
 | Gateway chỉ gửi được lệnh khoá: 42/42 khung là `0x500`; 8/8 lệnh lạ bị chặn | ĐAKS **E9** (G-05) |
 | Mất ECU3: `DoorWarnLevel` = Unknown, buzzer im; app không hiện đỏ | ĐAKS **V-09** (08/12); thiết kế F6 |
 
-**Kết luận T10: một phần.** Còn thiếu phép thử chính trong đề xuất: **ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu**. Bằng chứng trên chỉ cho thấy bus vẫn chạy; lúc đó không mở cửa. Phép thử mất khoảng 1 phút, nên quay luôn trong video demo.
+**Kết luận T10: một phần.** Còn thiếu phép thử chính trong đề xuất: **ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu**. Bằng chứng trên chỉ cho thấy bus vẫn chạy; lúc đó không mở cửa. Cách thử: `a6-video-demo.md` mục 3, quay luôn trong video demo.
 
 ---
 
@@ -212,10 +203,10 @@ Tầng 1 và 2 không cần app:
 | T3 | Độ trễ hiển thị (Q4) | **Đạt theo ước lượng** | 45,8 ms (cảnh báo), 85,5 ms (chu kỳ); mục 5 | — (không đo bằng camera) |
 | T4 | Phát hiện mất dữ liệu (Q5) | **Đạt theo đối chiếu** | Mất ECU2 khoảng 151 ms, mất gateway khoảng 580 ms; mục 6.1 | — (chưa đủ 20 lần mỗi loại) |
 | T5 | Độ mượt (Q6) | **Đạt** | Bản release 22/11: khung chậm ~9 %, p90 16 ms, 0 khung > 700 ms | Nên đo lại một lần: lúc đó máy còn Android 16, và `dacn-co-so-thong-so.md` hẹn chốt số ở A6 |
-| T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3) |
-| T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T3, T4, T9 dùng số liệu bus thật | **Video demo** (Thắng quay sau) |
+| T6 | Màu, ký hiệu, nháy, tương phản | **Đạt** | Q1, Q7, Q2 (mục 1, 2, 3) | — |
+| T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T3, T4, T9 dùng số liệu bus thật | **Video demo** (Thắng quay sau, kịch bản ở `a6-video-demo.md`) |
 | T8 | Đọc trong một lần liếc (Q3) | **Không thực hiện** | Phân tích thiết kế (mục 4) | — (tuỳ chọn trong đề xuất) |
 | T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang`. Q8a: ước lượng, mục 5 | — |
 | T10 | So sánh ba tầng cảnh báo | **Một phần** | Đối chiếu ĐAKS E2, E9, V-06, V-09; mục 6.2 | Ngắt Wi-Fi rồi mở cửa, buzzer vẫn kêu (quay cùng video demo) |
 
-**Còn lại của A6:** Q2 (quay màn hình khoảng 5 phút), bảng so tín hiệu của T1, và video demo kèm phép thử ngắt Wi-Fi của T10.
+**Còn lại của A6:** bảng so tín hiệu của T1, và video demo kèm phép thử ngắt Wi-Fi của T10.

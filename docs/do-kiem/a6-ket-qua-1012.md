@@ -1,15 +1,15 @@
 # Kết quả đo A6 — ngày 10/12/2026 (Q4, Q8, Q9, M-03)
 
-**Tóm tắt: trong 5 tiêu chí kết luận được (Q8b, Q9a–d), 4 đạt. Q9b (dao động trễ) không đạt: 117,7 ms so với ngưỡng 50 ms.** Q4 và Q8a chưa kết luận, chờ quay camera.
+**Tóm tắt: trong 5 tiêu chí kết luận được (Q8b, Q9a–d), 4 đạt. Q9b (dao động trễ) không đạt: 117,7 ms so với ngưỡng 50 ms.** Q4 và Q8a **đạt theo ước lượng cận trên**, chưa đo trực tiếp bằng camera (Thắng quyết 10/12; cách tính: `a6-thu-cong.md` mục 5).
 
 ## 1. Bảng kết quả
 
 | Tiêu chí | Ngưỡng | Đo được (lượt A, hotspot) | Kết luận |
 |---|---|---|---|
-| Q4a cảnh báo, đèn báo: bus → app, p95 | 100 ms *tới màn hình* | 11,8 ms (n = 263) | chờ camera |
-| Q4b giá trị chu kỳ: bus → app, p95 | 150 ms *tới màn hình* | 51,5 ms (n = 18 525) | chờ camera |
+| Q4a cảnh báo, đèn báo: bus → app, p95 | 100 ms *tới màn hình* | 11,8 ms (n = 263) | **Đạt theo ước lượng**: tới màn hình 45,8 ms |
+| Q4b giá trị chu kỳ: bus → app, p95 | 150 ms *tới màn hình* | 51,5 ms (n = 18 525) | **Đạt theo ước lượng**: tới màn hình 85,5 ms |
 | M-03 p50 / p95 / max | không có ngưỡng | **28,1 / 49,9 / 96,3 ms** (n = 1 045) | chuyển ĐAKS |
-| Q8a phản hồi tại chỗ | ≤ 100 ms | không đo | chờ camera |
+| Q8a phản hồi tại chỗ | ≤ 100 ms | không đo | **Đạt theo ước lượng**: 34 ms |
 | Q8b ECU3 xác nhận | mọi lệnh ≤ 1,0 s | 82/82 lệnh, chậm nhất 45 ms | **Đạt** |
 | Q9a mất gói | ≤ 0,1 % | 0 % (0/17 646) | **Đạt** |
 | Q9b dao động trễ (p99,9 − min) | ≤ 50 ms | **117,7 ms** | **Không đạt** |
