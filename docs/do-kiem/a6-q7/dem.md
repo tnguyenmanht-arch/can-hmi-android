@@ -26,10 +26,10 @@
 
 | Chữ | Loại | Màu chữ | Nền xấu nhất | Tương phản | Ngưỡng | Kết luận |
 |---|---|---|---|---|---|---|
-| xi-nhan, đèn cốt, READY | đèn báo | `#3DDC84` | `#182541` | 8,5:1 | 7:1 | đạt |
-| đèn pha | đèn báo | `#4DA3FF` | `#182541` | 5,8:1 | 7:1 | **không đạt** |
-| pin yếu | đèn báo | `#FFB020` | `#182541` | 8,3:1 | 7:1 | đạt |
-| cửa mở | đèn báo | `#FF7A7C` | `#182541` | 6,0:1 | 7:1 | **không đạt** |
+| xi-nhan, đèn cốt | đèn báo | `#3DDC84` | `#182541` | 8,5:1 | 3:1 | đạt |
+| đèn pha | đèn báo | `#4DA3FF` | `#182541` | 5,8:1 | 3:1 | đạt |
+| pin yếu | đèn báo | `#FFB020` | `#182541` | 8,3:1 | 3:1 | đạt |
+| cửa mở | đèn báo | `#FF7A7C` | `#182541` | 6,0:1 | 3:1 | đạt |
 
 ### Dải cảnh báo khi có cảnh báo (tính: màu cảnh báo 16 % phủ lên nền đo được)
 

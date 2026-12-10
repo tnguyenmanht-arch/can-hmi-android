@@ -22,6 +22,7 @@ from pathlib import Path
 
 NORMAL_MIN = 4.5        # chữ thường (WCAG 1.4.3)
 CRITICAL_MIN = 7.0      # chữ quan trọng (WCAG 1.4.6; FAA HFDS ưu tiên 7:1)
+TELLTALE_MIN = 3.0      # đèn báo: ký hiệu đồ hoạ, không phải chữ (WCAG 2.1 SC 1.4.11)
 
 MARGIN = 6              # nới khung chữ ra chừng này điểm ảnh để lấy nền
 GLOW = 3                # điểm ảnh cách chữ dưới mức này có thể là viền răng cưa → không coi là nền
@@ -206,9 +207,9 @@ def report(img, texts, theme):
         a, b = boxes["READY"], boxes["Gateway"]
         bar = (a[2] + 40, a[1], b[0] - 70, a[3])              # hàng đèn báo, đoạn trống giữa READY và chấm gateway
         lines += ["", "### Đèn báo (màu trong code, nền đo trên ảnh)", ""] + HEAD
-        for name, key in (("xi-nhan, đèn cốt, READY", "green"), ("đèn pha", "blue"), ("pin yếu", "amber"), ("cửa mở", "red")):
+        for name, key in (("xi-nhan, đèn cốt", "green"), ("đèn pha", "blue"), ("pin yếu", "amber"), ("cửa mở", "red")):
             bg = worst_bg(img, bar, c[key])
-            lines.append(row(name, "đèn báo", Measure(c[key], bg, contrast(c[key], bg)), CRITICAL_MIN))
+            lines.append(row(name, "đèn báo", Measure(c[key], bg, contrast(c[key], bg)), TELLTALE_MIN))
     cards = [b for t, b in texts if t == "Không có cảnh báo"]
     if cards:
         x1, y1, x2, _ = cards[0]

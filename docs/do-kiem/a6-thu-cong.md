@@ -5,9 +5,9 @@ Lập ngày 10/12/2026.
 | Mục | Tình trạng |
 |---|---|
 | **Q1** màu, ký hiệu | Màu khớp hết. **Ký hiệu lệch một điểm:** đèn cốt và đèn pha vẽ 3 tia, chuẩn là 4 hoặc 5 |
-| **Q7** tương phản | **Chữ đạt hết**, cả ngày và đêm. Đèn báo chưa tới 7:1, chờ Thắng quyết (mục 2.3) |
+| **Q7** tương phản | **Đạt**: mọi chữ và 8/8 trường hợp đèn báo, cả ngày và đêm |
 | **Q2** nhịp nháy | Chưa đo, cần Thắng quay video (mục 3) |
-| **Q3** đọc trong một lần liếc | Chưa thử, cần 1–2 người (mục 4) |
+| **Q3** đọc trong một lần liếc | Chưa thử, cần 1–2 người (mục 4). Mức đạt đã duyệt: ≥ 27/30 |
 | **T1–T10** | Đạt 3 · một phần 4 · chưa làm 3 (mục 5) |
 
 ---
@@ -62,20 +62,18 @@ Ngoài R121, hai chỗ nên xem lại:
 | Thấp nhất trong mọi chữ thường | 4,9:1 (số đếm "1/2" trên dải vàng) | 4,9:1 (READY; số đếm "+2" trên dải đỏ) | **Đạt** |
 | Ba số không vào (P, R, N) | 2,5:1 | 2,5:1 | Không xét: cố ý làm mờ để nổi số đang vào |
 
-### 2.3. Đèn báo — chờ Thắng quyết
+### 2.3. Đèn báo (≥ 3:1)
 
-| Đèn | Đêm | Ngày |
-|---|---|---|
-| Xi-nhan, đèn cốt, READY (xanh lá) | 8,5:1 | **5,0:1** |
-| Đèn pha (xanh dương) | **5,8:1** | **5,4:1** |
-| Pin yếu (hổ phách) | 8,3:1 | **5,3:1** |
-| Cửa mở (đỏ) | **6,0:1** | **5,2:1** |
+Ngưỡng theo WCAG 2.1 SC 1.4.11 cho ký hiệu (Thắng quyết 10/12; lý do và đánh đổi với Q1 ở `dacn-co-so-thong-so.md` mục Q7).
 
-Hai tài liệu đang nói khác nhau: `dacn-co-so-thong-so.md` mục Q7 xếp đèn báo vào nhóm ≥ 7:1, còn CLAUDE.md chỉ ghi "chữ quan trọng". Theo mức 7:1 thì **6 trên 8 trường hợp không đạt**. Có hai hướng:
-- **Đặt ngưỡng đèn báo là ≥ 3:1** theo WCAG 1.4.11 (hình vẽ, không phải chữ): cả 8 đều đạt. Mức 7:1 vốn lấy từ tiêu chuẩn cho chữ.
-- **Đổi màu cho tới 7:1:** màu ban ngày phải tối hơn nữa (hổ phách thành nâu hẳn), màu ban đêm nhạt hơn (đỏ thành hồng), khó nhận ra màu theo R121.
+| Đèn | Đêm | Ngày | Kết luận |
+|---|---|---|---|
+| Xi-nhan, đèn cốt (xanh lá) | 8,5:1 | 5,0:1 | **Đạt** |
+| Đèn pha (xanh dương) | 5,8:1 | 5,4:1 | **Đạt** |
+| Pin yếu (hổ phách) | 8,3:1 | 5,3:1 | **Đạt** |
+| Cửa mở (đỏ) | 6,0:1 | 5,2:1 | **Đạt** |
 
-Nên chọn hướng đầu, và ghi rõ trong báo cáo là ngưỡng được sửa sau khi đo, kèm lý do này.
+**8/8 đạt.** Ngưỡng này được sửa sau khi đo: theo mức 7:1 ghi trước đó thì 6/8 không đạt. READY là chữ nên tính ở mục 2.2.
 
 ### 2.4. Lỗi giao diện thấy trên ảnh
 
@@ -162,7 +160,7 @@ Tốc độ tính đúng khi lệch không quá **5 km/h**, vì xe vẫn đổi 
 | 10 | P, 0 km/h | | | | |
 | | | | | **Tổng** | **/30** |
 
-**Đạt khi ≥ 27/30 câu đúng.** Mức này tự đặt, mượn tỉ lệ 21/24 (87,5 %) của NHTSA. **Thắng duyệt trước khi thử**, không đổi sau khi có kết quả.
+**Đạt khi ≥ 27/30 câu đúng** (Thắng duyệt 10/12, không đổi sau khi có kết quả). Mượn tỉ lệ của NHTSA 2013: ≥ 21/24 người = 87,5 %, nhân 30 câu ra 26,25, làm tròn lên 27.
 
 ### 4.3. Phần 2: thao tác khoá cửa (3 lần)
 
@@ -187,7 +185,7 @@ Xe đứng yên. Nhấc bìa một nhịp, che một nhịp, lặp lại. Ngư�
 | T3 | Độ trễ hiển thị (Q4) | **Một phần** | 10/12: phần bus → app, p95 11,8 ms (cảnh báo), 51,5 ms (chu kỳ) | Camera 240 fps tới màn hình |
 | T4 | Phát hiện mất dữ liệu (Q5) | **Chưa làm** | Thử định tính ở A3 (khoảng 0,5 s). Một mẫu từ log 10/12: hotspot tắt 11:53:03,23 → app báo mất 11:53:03,76 (0,53 s). ĐAKS E6 đo phía ECU1, không phải app | 20 lần mỗi loại: mất một ECU, mất gateway |
 | T5 | Độ mượt (Q6) | **Đạt** | Bản release 22/11: khung chậm ~9 %, p90 16 ms, 0 khung > 700 ms | Nên đo lại một lần: lúc đó máy còn Android 16, và `dacn-co-so-thong-so.md` hẹn chốt số ở A6 |
-| T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3); sửa số tia đèn; chốt ngưỡng đèn báo |
+| T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3); sửa số tia đèn |
 | T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T9 xong trên xe thật | T1, T3, T4 trên xe thật; **video demo** |
 | T8 | Đọc trong một lần liếc (Q3) | **Chưa làm** | Phiếu thử (mục 4) | 1–2 người thử |
 | T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang` | Q8a bằng camera (thuộc Q8, không chặn T9) |

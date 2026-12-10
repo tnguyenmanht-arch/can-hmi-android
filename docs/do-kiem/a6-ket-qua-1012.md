@@ -31,7 +31,7 @@
 | Gateway | Jetson Orin Nano, chạy tay với `--perf-log` |
 | Điện thoại | Samsung SM-A576B, Android 17, app bản release (cài 11:32) |
 | Lệch đồng hồ điện thoại − Jetson | −4,8 ms (trước) → −0,5 ms (sau), sai số ≤ ± 4,2 ms |
-| Khoảng cách điện thoại – Jetson | 0,04 m |
+| Khoảng cách điện thoại – Jetson | 40 cm |
 
 ### Số liệu dùng được không (runbook mục 5.1)
 
@@ -62,9 +62,11 @@ Bỏ phần đầu thì **vẫn không đạt**, nên kết luận không phụ 
 | Bỏ 60 s đầu | 16 410 | 24,8 ms | 60,9 ms | 0,20 % |
 
 - **Không phải do gateway:** nó gửi rất đều, khoảng cách hai gói chu kỳ lớn nhất chỉ 56 ms. Trễ sinh ra sau đó, ở đoạn Wi-Fi hoặc trong điện thoại.
-- **Nguyên nhân rất có khả năng: chế độ tiết kiệm điện của Wi-Fi.** Kiểm trên Jetson lúc 12:13 ngày 10/12: `iw dev wlP1p1s0 get power_save` = **on**. Trễ đột biến rải rác (tối đa 128 ms) hợp với kiểu trễ do tiết kiệm điện: gói phải chờ tới lượt thức của máy nhận.
-- **Chưa chứng minh được.** Lúc kiểm, Jetson đã về Wi-Fi nhà (làm máy khách); lúc đo, nó là điểm phát. Tiết kiệm điện là cơ chế của máy khách, nên trong lượt đo **điện thoại** mới là phía đáng ngờ hơn, mà điện thoại thì chưa kiểm. Nhiễu 2,4 GHz cũng chưa loại trừ.
-- **Không phải do ở xa:** hai máy chỉ cách nhau 0,04 m. Vì vậy số liệu cũng chỉ đại diện cho trường hợp đặt sát nhau.
+- **Nghi phạm, chưa chứng minh:**
+  1. **Tiết kiệm điện Wi-Fi của điện thoại.** Gói phải chờ ở điểm phát tới lượt điện thoại thức. Hợp với đợt trễ dồn trong 13 s đầu.
+  2. **Nhiễu sóng 2,4 GHz.** Gói hỏng phải gửi lại. Hợp với các gói trễ rải rác về sau.
+- **Không kết luận được gì về tiết kiệm điện của Jetson.** Lệnh `iw dev wlP1p1s0 get power_save` lúc 12:13 ra `on`, nhưng khi đó Jetson đang là *máy khách* của Wi-Fi nhà. Lúc đo nó là *điểm phát*, mà theo 802.11 điểm phát không ngủ.
+- **Không phải do ở xa:** hai máy cách nhau 40 cm. Số liệu vì vậy chỉ đại diện cho lúc đặt gần.
 - **Q9a = 0 % không có nghĩa là mạng hoàn hảo:** WebSocket chạy trên TCP, gói hỏng được gửi lại nên thành gói *trễ*. Chất lượng mạng thể hiện ở Q9b.
 
 **Ảnh hưởng thực tế nhỏ:** 99 % gói dao động dưới 30 ms. Khoảng trống dài nhất giữa hai gói là 207 ms, dưới ngưỡng mất kết nối 500 ms, nên app không báo mất dữ liệu nhầm lần nào trong lượt đo.
@@ -72,9 +74,10 @@ Bỏ phần đầu thì **vẫn không đạt**, nên kết luận không phụ 
 **Quyết định (Thắng, 10/12): không đo lại.** Kết luận chính thức là **không đạt**, ngưỡng giữ nguyên 50 ms.
 
 Hướng cải tiến, chưa thử:
-1. Tắt tiết kiệm điện Wi-Fi của Jetson: đặt `802-11-wireless.powersave 2` cho profile `hmi-hotspot` (đang là 0, mặc định).
+1. App giữ khoá Wi-Fi độ trễ thấp (`WIFI_MODE_FULL_LOW_LATENCY` của Android), để điện thoại không tiết kiệm điện Wi-Fi khi app đang mở.
 2. Chuyển hotspot sang **5 GHz** để tránh băng 2,4 GHz đông.
-3. Phía điện thoại: app giữ khoá Wi-Fi độ trễ thấp (`WIFI_MODE_FULL_LOW_LATENCY` của Android), để điện thoại không tiết kiệm điện Wi-Fi khi app đang mở.
+
+`802-11-wireless.powersave 2` trên Jetson không còn trong danh sách, vì điểm phát không ngủ nên đặt cũng không có tác dụng.
 
 ## 4. Trễ bus → app (Q4 phần log, M-03)
 
