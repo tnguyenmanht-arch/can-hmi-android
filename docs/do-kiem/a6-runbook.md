@@ -10,7 +10,7 @@ Soạn 10/12/2026, đã chạy cùng ngày: kết quả lượt A ở `docs/do-k
 Cả buổi khoảng 1 giờ. Lượt B làm ngay sau A, dùng lại phần chuẩn bị.
 
 **Đo được trong buổi này:** Q8b, Q9a–e, M-03, và phần **bus → app** của Q4.
-**Không đo được:** Q4 trọn (bus → *màn hình*) và Q8a (chạm → "Đang xử lý…"). Hai cái này cần quay camera 240 fps, làm buổi khác.
+**Không đo được:** Q4 trọn (bus → *màn hình*) và Q8a (chạm → "Đang xử lý…"). Hai cái này **ước lượng cận trên** từ số đo bus → app, không quay camera (Thắng quyết 10/12; cách tính: `a6-thu-cong.md` mục 5).
 
 Ai gõ: **T** = Thắng · **C** = Claude Code làm được khi Thắng bảo (không cần sudo). Thắng tự gõ cả cũng được.
 **Chỉ 5 lệnh cần sudo, đều do T gõ:** A1 (hai lệnh), A4, và mục 4 (hai lệnh).
@@ -215,14 +215,14 @@ giờ t (Jetson)         được seq = 5210          giờ app nhận (điện 
 - Tín hiệu chu kỳ đổi sát trước lúc gateway chụp (< 2 ms) thì tính sang gói sau: thiên về trễ **lớn hơn** thật.
 - Đã kiểm bằng log bus thật buổi E5 (ĐAKS, 09/12): cảnh báo chọn đúng gói 260/260; chu kỳ đúng 98,3 % của 26 153 lần, phần còn lại đều tính dư, p95 48,5 ms so với 47,6 ms thật.
 
-**Cách viết vào báo cáo:** "phần bus → app chiếm X ms trên ngân sách 100 ms". **Không** viết "Q4 đạt" khi chưa có số đo camera.
+**Cách viết vào báo cáo:** "phần bus → app chiếm X ms trên ngân sách 100 ms". Kết luận Q4 thì viết **"đạt theo ước lượng, chưa đo trực tiếp bằng camera"**, không viết "Q4 đạt" trơn.
 
 ### 5.4. Bảng điền kết quả
 
 | Tiêu chí | Ngưỡng | A (hotspot) | B (Wi-Fi nhà) | Kết luận (theo A) |
 |---|---|---|---|---|
-| Q4a bus → app, p95 | 100 ms tới màn hình | | | chờ camera |
-| Q4b bus → app, p95 | 150 ms tới màn hình | | | chờ camera |
+| Q4a bus → app, p95 | 100 ms tới màn hình | | | ước lượng: + 2 khung hình |
+| Q4b bus → app, p95 | 150 ms tới màn hình | | | ước lượng: + 2 khung hình |
 | M-03 p50 / p95 / max | — | | | gửi ĐAKS |
 | Q8b | mọi lệnh ≤ 1,0 s | | | |
 | Q9a | ≤ 0,1 % | | | |

@@ -49,8 +49,14 @@ class DashMapperTest {
     @Test
     fun pin_va_dien_ap_dinh_dang_kieu_viet() {
         val d = toDashUi(car("Soc_pct" to 78.4, "BattVoltage" to 371.8))
-        assertEquals("78 %", d.socText)
+        assertEquals("78", d.socText)           // dấu % do màn hình vẽ riêng
         assertEquals("371,8 V", d.voltageText)
+    }
+
+    @Test
+    fun pin_day_chi_co_ba_chu_so() {
+        assertEquals("100", toDashUi(car("Soc_pct" to 100.0)).socText)
+        assertEquals("100", toDashUi(car("Soc_pct" to 99.5)).socText)
     }
 
     @Test

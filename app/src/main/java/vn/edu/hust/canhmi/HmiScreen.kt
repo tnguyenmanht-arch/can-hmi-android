@@ -1,5 +1,6 @@
 package vn.edu.hust.canhmi
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 // ===== Màn hình HMI (A4) =====
@@ -76,6 +80,14 @@ fun HmiScreen(modifier: Modifier = Modifier, vm: HmiViewModel = viewModel()) {
     var nightOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val night = nightOverride ?: systemNight
     val c = if (night) NightColors else DayColors
+
+    // Màu đồng hồ + biểu tượng trên thanh trạng thái của Android: ban ngày nền sáng → biểu tượng tối, ban đêm ngược lại.
+    // Phải tự đặt, vì Android chỉ biết chế độ tối của cả máy, không biết nút ngày/đêm riêng của app.
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, night) {
+        val window = activity?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !night
+    }
 
     // Nhịp nháy xi-nhan (1,5 Hz) tính MỘT lần ở đây rồi truyền xuống, để mũi tên trên hàng đèn báo
     // và đèn xi-nhan trên hình xe luôn nháy cùng nhịp
@@ -217,7 +229,15 @@ private fun PowerPanel(socText: String, socFraction: Float?, lowBattery: Boolean
             modifier = Modifier.weight(1f)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(socText, color = c.text, fontSize = 48.sp, fontWeight = FontWeight.Bold, style = Tabular)
+                // Dấu % cỡ nhỏ: nếu cùng cỡ 48 sp thì "100 %" đè lên nhãn 25 và 75 của cung (thấy ở A6, 10/12)
+                Row {
+                    Text(socText, color = c.text, fontSize = 48.sp, fontWeight = FontWeight.Bold, style = Tabular,
+                        modifier = Modifier.alignByBaseline())
+                    if (socText != NO_DATA) {
+                        Text("%", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.alignByBaseline())
+                    }
+                }
                 Text("pin", color = c.dim, fontSize = 16.sp)
             }
         }
@@ -333,6 +353,8 @@ private fun GearRow(gear: String?) {
 // Dải cảnh báo dưới cùng (A5, F6): chỉ VẼ theo StripUi; chọn cái nào, luân phiên ra sao do WarningRotator quyết định.
 // Đỏ = cửa mở khi xe chạy (theo DoorWarnLevel của ECU1); hổ phách = các cảnh báo khác; không có thì nền thường, chữ mờ.
 // Góc phải: "1/2" khi luân phiên vàng, "+2" khi đỏ đang che các vàng khác (người lái biết còn cảnh báo).
+// Chữ 25 sp: thông tin quan trọng phải cao ≥ 16 phút góc khi nhìn từ 70 cm (FAA HFDS §5.1.8.10).
+// heightIn (không phải height): người dùng phóng to chữ hệ thống thì dải cao lên theo, chữ không bị cắt.
 @Composable
 private fun WarningStrip(strip: StripUi) {
     val c = LocalDash.current
@@ -345,7 +367,7 @@ private fun WarningStrip(strip: StripUi) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(accent?.copy(alpha = 0.16f) ?: c.card)
             .border(if (strip.level == WarnLevel.RED) 1.5.dp else 1.dp, accent ?: c.cardEdge, shape)
@@ -355,14 +377,14 @@ private fun WarningStrip(strip: StripUi) {
         Text(
             text = strip.text ?: "Không có cảnh báo",
             color = if (accent != null) c.text else c.dim,
-            fontSize = 15.sp,
+            fontSize = 25.sp,
             fontWeight = if (strip.level == WarnLevel.RED) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         strip.counter?.let {
-            Text(it, color = c.dim, fontSize = 14.sp, style = Tabular, modifier = Modifier.padding(start = 12.dp))
+            Text(it, color = c.dim, fontSize = 18.sp, style = Tabular, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }

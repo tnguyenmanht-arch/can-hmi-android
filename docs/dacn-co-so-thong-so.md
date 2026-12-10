@@ -24,7 +24,7 @@ Lưu ý phạm vi áp dụng: R121, R48, NHTSA là quy định/hướng dẫn ch
 |---|---|---|---|---|
 | Q1 | Màu/ký hiệu đúng R121 Table 1 | Giữ. Thêm: cửa mở không có trong Table 1 → R121 §5.4.2 cho tự chọn màu theo ISO 2575 §5 → chọn đỏ | [C] | R121 §5.4.1, §5.4.2, Table 1 |
 | Q2 | Xi-nhan 60–120 lần/phút | Giữ 90 ± 30 lần/phút (1,5 ± 0,5 Hz); thêm: biểu tượng sáng ≤ 1 s sau khi `TurnLeft/Right` = 1 | [C] | R48 §6.5.7 (chưa đối chiếu), R6 §6.4 |
-| Q3 | Đọc trong một lần liếc ≤ 2 s | Thay bằng tiêu chí NHTSA đầy đủ cho thao tác; bản rút gọn đo được: thử che mắt (occlusion) 1,5 s mở / 1,5 s che, TSOT ≤ 9 s | [C] + [S] | NHTSA 2013 §VI.E.14, ISO 16673 |
+| Q3 | Đọc trong một lần liếc ≤ 2 s | Thay bằng tiêu chí NHTSA đầy đủ cho thao tác; bản rút gọn đo được: thử che mắt (occlusion) 1,5 s mở / 1,5 s che, TSOT ≤ 9 s. **Không thử với người** (10/12), thay bằng phân tích thiết kế; xem mục 5 | [C] + [S] | NHTSA 2013 §VI.E.14, ISO 16673 |
 | Q4 | Trễ CAN → màn hình ≤ 200 ms ("gấp đôi timeout") | Tách 2 loại: cảnh báo/đèn báo ≤ 100 ms; giá trị chu kỳ ≤ 100 ms + chu kỳ gửi của gateway (50 ms) = 150 ms; báo p95 | [S] | Ngưỡng 0,1 s (Miller 1968, Card 1991, Nielsen 1993) + ngân sách trễ |
 | Q5 | Hiện "không có dữ liệu" ≤ timeout + 200 ms | ≤ timeout DBC + chu kỳ gateway + Q4 | [S] | Công thức ngân sách |
 | Q6 | 60 fps | (sửa 22/11) Khung chậm (> 16 ms) ≤ 50 % số khung; khung đóng băng (> 700 ms) = 0; p90 thời gian khung ≤ 18,54 ms. Ghi thêm (không có ngưỡng): p95 thời gian khung, tỉ lệ khung lỡ hạn (FrameTimeline) | [C] (chuẩn của Google) | Firebase Performance Monitoring; Android vitals; Android Performance Tuner |
@@ -75,12 +75,9 @@ Bản đề xuất rút gọn NHTSA thành "mỗi lần liếc ≤ 2 s", chưa �
 
 Con số 9 s khớp với 12 s vì mỗi khoảng mở 1,5 s tương ứng 2,0 s rời mắt khi lái mô phỏng (1,5 / 2,0 × 12 = 9).
 
-Áp dụng vào đồ án (sửa T8):
-- **Thao tác đem thử: khoá/mở khoá cửa.** Đây là thao tác duy nhất của app, nên chính nó là "testable task" theo NHTSA.
-- **Cách đo khả thi cho sinh viên:** thử che mắt bằng cách cho màn hình app tự tắt/bật 1,5 s / 1,5 s (làm trong app, chế độ test). Người thử làm thao tác khoá; tổng thời gian màn hình bật đến khi xong ≤ 9 s.
-- **Đọc thông tin chính:** hiện màn hình 1,5 s (bằng một khoảng mở của ISO 16673) rồi tắt, người thử nói lại tốc độ, số, cảnh báo. Dùng 1,5 s thay cho 2 s vì 1,5 s có nguồn.
-- Số người: NHTSA dùng 24. Đồ án làm được 5–10 người thì ghi rõ "phiên bản rút gọn, không đủ cỡ mẫu của NHTSA, kết quả chỉ mang tính chỉ báo". Ghi thẳng giới hạn này còn hơn để hội đồng tự phát hiện.
-- **Mức đạt cho phần đọc thông tin (Thắng duyệt 10/12/2026, trước khi thử): ≥ 27/30 câu đúng.** Mượn tỉ lệ của NHTSA 2013 (≥ 21/24 người = 87,5 %): 87,5 % × 30 = 26,25, làm tròn lên 27. Lưu ý khi trình bày: NHTSA tính theo *số người* đạt, ở đây tính theo *số câu* đúng.
+**Không thực hiện: NHTSA 2013 cần ≥ 24 người thử** (Thắng quyết 10/12/2026). Các phương án rút gọn từng dự kiến (5–10 người, hoặc 1–2 người với mức 27/30 câu đúng) đều bỏ, vì cỡ mẫu không đủ để kết luận.
+
+**Thay bằng phân tích thiết kế:** số thông tin, cỡ chữ, vùng bố cục, tương phản (Q7), dải cảnh báo mỗi lúc một nội dung. Kết quả: các yếu tố đều tốt; riêng chữ số P R N D (15,9′) sát dưới mức khuyến nghị 16′ khi nhìn từ 70 cm. Chữ dải cảnh báo đã tăng lên 25 sp để đạt mức này. Chi tiết: `docs/do-kiem/a6-thu-cong.md` mục 4. Phân tích không thay được người thử, nên không kết luận Q3 đạt hay không đạt.
 
 ### Q4 — Độ trễ hiển thị [S]
 
@@ -99,14 +96,23 @@ t_tổng = t_chờ_gateway + t_gateway_xử_lý + t_WiFi + t_app_xử_lý + t_v�
 |---|---|---|
 | t_chờ_gateway | 0 với cảnh báo (gửi ngay khi đổi); ≤ 50 ms với giá trị chu kỳ | Theo thiết kế gói tin mục 5: ảnh chụp mỗi 50 ms |
 | t_gateway_xử_lý + t_WiFi + t_app_xử_lý | đo | Đo khứ hồi rồi chia đôi |
-| t_vẽ + t_màn_hình | 1–3 khung, mỗi khung 16,7 ms ở 60 Hz | Đo bằng camera |
+| t_vẽ + t_màn_hình | 1–3 khung, mỗi khung 16,7 ms ở 60 Hz | Ước lượng 2 khung (không đo bằng camera) |
 
 Yêu cầu sửa:
 - **Q4a — cảnh báo, đèn báo (thay đổi trạng thái):** p95 ≤ 100 ms. Cơ sở: ngưỡng 0,1 s.
 - **Q4b — giá trị chu kỳ (tốc độ, vòng tua, pin):** p95 ≤ 100 ms + 50 ms = 150 ms. Cơ sở: ngưỡng 0,1 s cộng thời gian chờ tối đa do chu kỳ gửi của gateway gây ra.
 - Báo cáo **trung vị, p95, max** (1000 mẫu), không chỉ trung bình. Hội đồng hay hỏi trường hợp xấu nhất.
 
-Cách đo đầu-cuối thật (sửa T3, T10): ECU1 đảo một LED **cùng lúc** gửi khung CAN cảnh báo. Quay slow-motion 240 fps một khung hình chứa cả LED và màn hình điện thoại, đếm số khung từ lúc LED đổi đến lúc app đổi. Độ phân giải 1/240 s ≈ 4,2 ms. Cách này không cần đồng bộ đồng hồ giữa Jetson và điện thoại, và đo đúng độ trễ mà mắt người thấy. Đo trên cùng laptop (T3 cũ) chỉ còn là phép đo phụ, vì nó bỏ qua Wi-Fi và điện thoại thật.
+Cách đo đầu-cuối thật (sửa T3, T10): ECU1 đảo một LED **cùng lúc** gửi khung CAN cảnh báo. Quay slow-motion 240 fps một khung hình chứa cả LED và màn hình điện thoại, đếm số khung từ lúc LED đổi đến lúc app đổi. Độ phân giải 1/240 s ≈ 4,2 ms. Cách này không cần đồng bộ đồng hồ giữa Jetson và điện thoại, và đo đúng độ trễ mà mắt người thấy. Đo trên cùng laptop (T3 cũ) chỉ còn là phép đo phụ, vì nó bỏ qua Wi-Fi và điện thoại thật. **Cách đo bằng camera này không thực hiện** (Thắng quyết 10/12/2026).
+
+**Kết quả 10/12/2026 — ước lượng cận trên, chưa đo trực tiếp bằng camera:** trễ bus → app (p95, đo) + 2 khung hình × 17 ms (p95 của Q6).
+
+| | Bus → app | Vẽ | Tổng | Ngưỡng | Kết luận |
+|---|---|---|---|---|---|
+| Q4a | 11,8 ms | 34 ms | **45,8 ms** | 100 ms | Đạt theo ước lượng |
+| Q4b | 51,5 ms | 34 ms | **85,5 ms** | 150 ms | Đạt theo ước lượng |
+
+Phần vẽ phải trên 5 khung thì mới vượt ngưỡng. Hạn chế của ước lượng: `docs/do-kiem/a6-thu-cong.md` mục 5.
 
 ### Q5 — Thời gian hiện "không có dữ liệu" [S]
 
@@ -117,6 +123,8 @@ t_phát_hiện ≤ timeout_DBC + chu_kỳ_gateway + Q4a
 - `timeout_DBC` lấy từ `vehicle.dbc` của ĐAKS (tương ứng cơ chế deadline monitoring của COM). Con số này thuộc ĐAKS; app chỉ cộng thêm phần của nó.
 - Ví dụ `VehicleSpeed` timeout 100 ms: t ≤ 100 + 50 + 100 = 250 ms.
 - Cơ sở cho việc phải báo: ESoP §4.3.5.4 — thông tin về trạng thái hiện tại và sự cố phải được trình bày cho người lái.
+
+**Kết quả 10/12/2026 — đạt theo đối chiếu** (không đo riêng 20 lần mỗi loại): mất ECU2 khoảng 151 ms (ngưỡng 250 ms), mất gateway khoảng 580 ms (ngưỡng 650 ms). Nguồn từng dòng: `docs/do-kiem/a6-thu-cong.md` mục 6.1.
 
 **Ngưỡng mất kết nối Jetson (500 ms)** hiện là [H] không có phương pháp. Sửa:
 - Tuần đầu, ghi khoảng cách thời gian giữa hai gói liên tiếp trên Wi-Fi thật (≥ 10 000 gói, cả lúc phòng đông người).
@@ -199,6 +207,8 @@ Bản đề xuất chưa có số cho cỡ chữ, chỉ dẫn chung "Android for
 
 (1 dp = 1/160 inch = 0,159 mm; sp ≈ dp khi cỡ chữ hệ thống mặc định. Cách Android quy đổi dp chỉ gần đúng với kích thước thật, nên in thử rồi đo bằng thước trên điện thoại thật.)
 
+**Đo trên điện thoại thật (SM-A576B, 10/12/2026):** 1 sp = 0,186 mm chứ không phải 0,159 mm, nên mức tối thiểu 16′ ở 70 cm chỉ cần khoảng **25 sp**. Trong app: tốc độ 64 sp (42,9′, đạt), số P R N D 24 sp (15,9′, thiếu 0,1′), dải cảnh báo **25 sp (16,3′, đạt)**. Trước ngày 10/12 dải dùng 15 sp (9,8′, không đạt), tăng lên theo mức FAA HFDS ở trên.
+
 Đây là ví dụ tốt cho nhãn [S]: không có chuẩn nào ghi "29 sp", nhưng con số suy ra được từ chuẩn và giả thiết ghi rõ.
 
 ### Q8 — Vòng lệnh khoá cửa [S]
@@ -212,7 +222,7 @@ Sửa thành 2 mốc theo các ngưỡng thời gian phản hồi kinh điển (
 
 **Kết quả đo 10/12/2026** (hotspot Jetson, bus CAN thật; chi tiết `docs/do-kiem/a6-ket-qua-1012.md`):
 - **Q8b: đạt.** 82/82 lệnh được ECU3 xác nhận (77 thực hiện, 5 từ chối khi xe chạy), chậm nhất 45 ms. Giữ ngưỡng báo "không phản hồi" 1,0 s như lập luận ở trên.
-- **Q8a: chưa đo**, cần quay camera.
+- **Q8a: đạt theo ước lượng, chưa đo trực tiếp bằng camera.** App tự hiện "Đang xử lý…", không qua bus, nên chỉ tốn phần vẽ: 2 khung × 17 ms = **34 ms** (ngưỡng 100 ms), chưa gồm độ trễ lớp cảm ứng.
 
 ### Q9 — Hiệu năng đường truyền gateway ↔ app [C] + [S] + [H]
 
@@ -234,7 +244,7 @@ Bảng phân rã trễ cần có trong báo cáo (ghép Q4 với Q9):
 |---|---|
 | CAN → gateway (chờ chu kỳ + xử lý) | Thiết kế: 0 với cảnh báo, ≤ 50 ms với giá trị chu kỳ; log gateway |
 | Gateway → app qua Wi-Fi | Q9b, Q9c |
-| App → màn hình (xử lý + vẽ) | Q4 (camera) trừ phần trên |
+| App → màn hình (xử lý + vẽ) | Ước lượng 34 ms (2 khung × p95 của Q6) |
 | Lệnh: gateway → CAN → ECU3 → gateway | Log gateway (dòng CMD, ECHO) |
 
 Điều kiện đo: gần và xa Jetson (cùng phòng, cách tường), có và không có nhiễu Wi-Fi, 1 và 2 điện thoại cùng nối; so sánh gateway giả trên laptop với gateway trên Jetson. Kết quả trên laptop Windows chỉ là tham khảo, vì đồng hồ hẹn giờ của Windows làm khoảng cách gửi dao động 0–68 ms.
@@ -302,7 +312,20 @@ Thêm:
 | R121 bản hiện hành | Bản đọc được là bản gốc "00" | Dẫn bản "01" và sửa đổi mới nhất từ UNECE |
 | ITU-T Y.1541 Table 1 (Q9) | Mới đọc qua RFC 5976 và tài liệu TL 9000 trích lại | Tải bản Y.1541 hiện hành từ ITU (miễn phí), trích Table 1 và ghi chú 3 về IPDV |
 
-## 5. Nguồn
+## 5. Điều chỉnh so với đề xuất khi kiểm thử (A6, Thắng quyết 10/12/2026)
+
+| Mục | Đề xuất ghi | Thực hiện | Lý do |
+|---|---|---|---|
+| Q3, T8 (tuỳ chọn) | 5 người xem màn hình 2 giây rồi nói lại | **Không thực hiện.** Thay bằng phân tích thiết kế | NHTSA 2013 cần ≥ 24 người thử; 5 người không đủ để kết luận |
+| Q4, T3 | Đo 1000 mẫu; với Jetson thì đo khứ hồi | Đo thật phần bus → app (263 mẫu cảnh báo, 18 525 mẫu chu kỳ), **ước lượng** phần vẽ | Không làm buổi quay camera |
+| Q8a | Một mốc 500 ms từ lúc bấm (đề xuất chưa tách Q8a, Q8b) | Q8b đo thật; Q8a **ước lượng** | Như trên |
+| Q5, T4 | 20 lần mỗi loại | **Đối chiếu** log và kết quả ĐAKS (E6, E7), kiểm A3 | Số liệu sẵn có đủ xa ngưỡng |
+| T10 | Đo giờ buzzer/LED và app; ngắt Wi-Fi rồi thử lại | **Đối chiếu** ĐAKS (E2, E9, V-06, V-09). Phép thử ngắt Wi-Fi **chưa làm** | Không làm buổi đo riêng |
+| Q7, đèn báo | 4,5:1 cho mọi chữ số, vạch | Chữ 4,5:1 và 7:1; đèn báo 3:1 | WCAG 1.4.11; xem mục Q7 |
+
+Kết quả từng mục: `docs/do-kiem/a6-thu-cong.md`.
+
+## 6. Nguồn
 
 1. UN Regulation No. 121 — Table 1, §5.1.2, §5.3.5, §5.4.1–5.4.3, §5.5.1. https://www.mlit.go.jp/jidosha/un/UN_R121.pdf
 2. UN Regulation No. 6 (OJ L 213, 18.7.2014) — §6.4 tần số 1,5 ± 0,5 Hz; §6.2.2 dẫn sang R48 §6.5.8. https://eur-lex.europa.eu/eli/reg/2014/6/oj/eng

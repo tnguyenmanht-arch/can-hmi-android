@@ -148,20 +148,12 @@ private fun DrawScope.drawTellTale(kind: TellTale, color: Color) {
             lineTo(2f, 15f); lineTo(13f, 15f); lineTo(13f, 20f); close()
         }, color, style = Fill)
 
-        // Đèn cốt: thân đèn + 3 tia chếch xuống
-        TellTale.LOW_BEAM -> {
-            drawPath(lampPath(), color, style = line)
-            drawLine(color, Offset(11f, 8f), Offset(3f, 11f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(11f, 12f), Offset(3f, 15f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(11f, 16f), Offset(3f, 19f), 2f, StrokeCap.Round)
-        }
-
-        // Đèn pha: thân đèn + 3 tia nằm ngang
-        TellTale.HIGH_BEAM -> {
-            drawPath(lampPath(), color, style = line)
-            drawLine(color, Offset(11f, 7f), Offset(3f, 7f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(11f, 12f), Offset(3f, 12f), 2f, StrokeCap.Round)
-            drawLine(color, Offset(11f, 17f), Offset(3f, 17f), 2f, StrokeCap.Round)
+        // Đèn cốt: thân đèn + 5 tia chếch xuống; đèn pha: thân đèn + 5 tia ngang (R121 Table 1 mục 2, 3)
+        TellTale.LOW_BEAM, TellTale.HIGH_BEAM -> {
+            drawPath(lampPath(), color, style = Stroke(width = 1.8f))
+            for (r in beamRays(dipped = kind == TellTale.LOW_BEAM)) {
+                drawLine(color, Offset(r.x1, r.y1), Offset(r.x2, r.y2), strokeWidth = 1.4f)
+            }
         }
 
         // Cửa mở: sedan nhìn từ trên (đầu thon, có kính lái) + một cánh cửa bung ra — cùng dáng hình xe giữa màn hình
@@ -189,9 +181,11 @@ private fun DrawScope.drawTellTale(kind: TellTale, color: Color) {
     }
 }
 
-// Thân đèn pha/cốt: mặt phẳng bên trái, phình cong bên phải
+// Thân đèn pha/cốt hình chữ D: mặt trái hơi cong, bên phải phình tròn (R121 Table 1 mục 2, 3)
 private fun lampPath() = Path().apply {
-    moveTo(13f, 5f)
-    cubicTo(19.5f, 5f, 19.5f, 19f, 13f, 19f)
+    moveTo(LAMP_LEFT + 1f, LAMP_TOP)
+    cubicTo(18f, 5.5f, 22.5f, 8.5f, 22.5f, 12f)
+    cubicTo(22.5f, 15.5f, 18f, 18.5f, LAMP_LEFT + 1f, LAMP_BOTTOM)
+    cubicTo(LAMP_LEFT, 15f, LAMP_LEFT, 9f, LAMP_LEFT + 1f, LAMP_TOP)
     close()
 }
