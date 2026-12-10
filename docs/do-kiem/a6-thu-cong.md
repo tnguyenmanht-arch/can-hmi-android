@@ -4,7 +4,7 @@ Lập ngày 10/12/2026.
 
 | Mục | Tình trạng |
 |---|---|
-| **Q1** màu, ký hiệu | Màu khớp hết. **Ký hiệu lệch một điểm:** đèn cốt và đèn pha vẽ 3 tia, chuẩn là 4 hoặc 5 |
+| **Q1** màu, ký hiệu | **Đạt** sau khi sửa ký hiệu đèn cốt, đèn pha (nhánh `fix/ui-r121`) |
 | **Q7** tương phản | **Đạt**: mọi chữ và 8/8 trường hợp đèn báo, cả ngày và đêm |
 | **Q2** nhịp nháy | Chưa đo, cần Thắng quay video (mục 3) |
 | **Q3** đọc trong một lần liếc | Chưa thử, cần 1–2 người (mục 4). Mức đạt đã duyệt: ≥ 27/30 |
@@ -19,8 +19,8 @@ Lập ngày 10/12/2026.
 | Đèn | Mục R121 | Màu app (đêm / ngày) | Màu R121 | Ký hiệu app so với R121 | Khớp? |
 |---|---|---|---|---|---|
 | Xi-nhan trái, phải | 5 | Xanh lá `#3DDC84` / `#127A3C` | Xanh lá | Mũi tên đặc, hai bên tách rời. R121 cho tô đặc (chú thích 1) và cho tách (chú thích 3) | **Khớp** |
-| Đèn cốt | 2 | Xanh lá (như trên) | Xanh lá | Thân đèn + **3 tia** chếch xuống. R121 vẽ 5 tia, cho dùng 4 (chú thích 13) | Màu khớp, **ký hiệu lệch số tia** |
-| Đèn pha | 3 | Xanh dương `#4DA3FF` / `#1D63BF` | Xanh dương | Thân đèn + **3 tia** ngang. R121: như trên | Màu khớp, **ký hiệu lệch số tia** |
+| Đèn cốt | 2 | Xanh lá (như trên) | Xanh lá | Thân đèn chữ D + 5 tia chếch xuống. R121 vẽ 5 tia, cho dùng 4 (chú thích 13) | **Khớp** (trước khi sửa: 3 tia) |
+| Đèn pha | 3 | Xanh dương `#4DA3FF` / `#1D63BF` | Xanh dương | Thân đèn chữ D + 5 tia ngang. R121: như trên | **Khớp** (trước khi sửa: 3 tia) |
 | Pin yếu | Không có | Hổ phách `#FFB020` / `#9E5200` | Tự chọn (§5.4.2) | Hình pin có dấu − và +, một cực bên cạnh. Gần nhất là mục 12 (hai cực ở trên, đỏ, "lỗi sạc") và mục 9 (mức nhiên liệu, vàng) | Không bắt buộc. **Ban ngày ngả nâu**, khó nhận ra là vàng |
 | Cửa mở | Không có | Đỏ `#FF7A7C` / `#C62828` | Tự chọn (§5.4.2) | Hình xe nhìn từ trên, một cửa mở | Không bắt buộc |
 | READY | Không có | Xanh lá | Tự chọn (§5.4.2) | Chữ trong khung | Không bắt buộc. Khi tắt vẫn còn chữ mờ, trong khi §5.3.5 muốn đèn báo tắt hẳn |
@@ -32,7 +32,9 @@ Các yêu cầu khác:
 - §5.5.1.3, đèn pha và xi-nhan không chung một chỗ: hai vị trí riêng. **Khớp.**
 - Chưa đối chiếu ISO 2575 (có phí), là nguồn của ý nghĩa màu và tỉ lệ ký hiệu.
 
-**Kết luận Q1:** màu đạt; ký hiệu chưa đạt trọn vì số tia của đèn cốt, đèn pha. Sửa bằng cách vẽ thêm 2 tia cho mỗi đèn trong `drawTellTale`.
+**Kết luận Q1: đạt.** Lần kiểm đầu ngày 10/12, đèn cốt và đèn pha chỉ có 3 tia. Đã sửa ở nhánh `fix/ui-r121` (`BeamSymbol.kt`, 5 unit test) và kiểm lại trên điện thoại lúc 12:32–12:33, cả ngày và đêm. Từ trên xuống: đèn cốt đêm, đèn cốt ngày, đèn pha đêm, đèn pha ngày.
+
+![Đèn cốt và đèn pha sau khi sửa](a6-q1/den-cot-pha-sau-sua.png)
 
 Ngoài R121, hai chỗ nên xem lại:
 - Chấm "Gateway" khi mất kết nối màu **đỏ**, còn dải cảnh báo cho cùng sự kiện màu **vàng** (quyết định A5).
@@ -77,8 +79,8 @@ Ngưỡng theo WCAG 2.1 SC 1.4.11 cho ký hiệu (Thắng quyết 10/12; lý do 
 
 ### 2.4. Lỗi giao diện thấy trên ảnh
 
-- **Ban ngày, đồng hồ và biểu tượng hệ thống màu trắng trên nền sáng**, gần như không thấy. App đổi sang ngày bằng nút nhưng chưa báo cho hệ thống đổi màu biểu tượng.
-- **Pin 100 % có thể đè lên nhãn 25 và 75** của cung pin: với "77 %" hai bên chỉ còn cách khoảng 11 điểm ảnh. Chưa thấy thật, cần thử.
+- **Ban ngày, đồng hồ và biểu tượng hệ thống màu trắng trên nền sáng**, gần như không thấy. **Đã sửa** (`fix/ui-r121`), kiểm trên máy: chữ tối, 7,9:1.
+- **Pin 100 % có thể đè lên nhãn 25 và 75** của cung pin: với "77 %" hai bên chỉ còn cách khoảng 11 điểm ảnh. **Đã sửa** (`fix/ui-r121`): dấu % thu nhỏ còn 20 sp. **Kiểm bằng tính bề rộng chữ, chưa thấy trên máy thật**: "100%" cách mỗi nhãn khoảng 20 điểm ảnh. Không tạo được pin 100 % thật, vì ECU1 bắt đầu ở SOC 80 % và mô hình không sạc.
 
 ---
 
@@ -185,7 +187,7 @@ Xe đứng yên. Nhấc bìa một nhịp, che một nhịp, lặp lại. Ngư�
 | T3 | Độ trễ hiển thị (Q4) | **Một phần** | 10/12: phần bus → app, p95 11,8 ms (cảnh báo), 51,5 ms (chu kỳ) | Camera 240 fps tới màn hình |
 | T4 | Phát hiện mất dữ liệu (Q5) | **Chưa làm** | Thử định tính ở A3 (khoảng 0,5 s). Một mẫu từ log 10/12: hotspot tắt 11:53:03,23 → app báo mất 11:53:03,76 (0,53 s). ĐAKS E6 đo phía ECU1, không phải app | 20 lần mỗi loại: mất một ECU, mất gateway |
 | T5 | Độ mượt (Q6) | **Đạt** | Bản release 22/11: khung chậm ~9 %, p90 16 ms, 0 khung > 700 ms | Nên đo lại một lần: lúc đó máy còn Android 16, và `dacn-co-so-thong-so.md` hẹn chốt số ở A6 |
-| T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3); sửa số tia đèn |
+| T6 | Màu, ký hiệu, nháy, tương phản | **Một phần** | Q1 và Q7 (mục 1, 2) | Q2 (mục 3) |
 | T7 | Chạy với mạng ECU thật | **Một phần** | Chạy thật từ 08/12; T9 xong trên xe thật | T1, T3, T4 trên xe thật; **video demo** |
 | T8 | Đọc trong một lần liếc (Q3) | **Chưa làm** | Phiếu thử (mục 4) | 1–2 người thử |
 | T9 | Vòng lệnh khoá cửa (Q8) | **Đạt** | 10/12: 82 lệnh (cần 50), chậm nhất 45 ms, 5 lần từ chối đúng. Tự khoá ở 15,03 km/h (ĐAKS E9). ECU3 im lặng: unit test và kịch bản `ecu3_im_lang` | Q8a bằng camera (thuộc Q8, không chặn T9) |
