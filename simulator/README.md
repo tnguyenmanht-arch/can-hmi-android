@@ -50,6 +50,7 @@ git -C C:\Users\admin\Documents\can-ecu-network log -1 --format="%h %ad %s" --da
 | `a6_latency.py` | Trễ bus → app (phần bus → app của Q4, M-03): ghép candump + `gw.csv` + log app theo `seq` |
 | `test_clock_offset.py`, `test_a6_tools.py` | Unit test của ba file trên (28 + 25 test, chỉ dùng `unittest`) |
 | `test_timing.py` | Unit test giờ hệ thống `timing.wall_ms()` (4 test) |
+| `q7_contrast.py` | Q7: tính tương phản chữ/nền từ ảnh chụp màn hình app (`adb screencap` + `uiautomator dump`); test: `test_q7_contrast.py` (9 test) |
 
 ## 3. Cài đặt (Windows, PowerShell)
 
